@@ -68,11 +68,15 @@ class AuditLabels(unittest.TestCase):
         rows=defaults()
         prepare_audit_rows(rows)
         for r,tool in zip(rows,("Lynis","AIDE","chkrootkit","Protected Integrity")):
-            self.assertIn("Open Audit",r["detail"])
+            if tool in ("Lynis", "AIDE"):
+                self.assertIn("Open Audit to import", r["detail"])
+            else:
+                self.assertIn("disabled", r["detail"])
+                self.assertNotIn("Open Audit", r["detail"])
             self.assertIn(tool,r["detail"])
             self.assertNotIn("optional",r["detail"].lower())
             self.assertEqual(r["status"],"NOT CHECKED")
-        self.assertEqual(coverage_summary(rows),"4 require Audit")
+        self.assertEqual(coverage_summary(rows),"2 require Audit  ·  2 disabled")
 
     def test_repeat(self):
         from zerotamper.dashboard_reasons import prepare_audit_rows

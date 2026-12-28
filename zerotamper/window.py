@@ -68,9 +68,9 @@ CHECKS = [
     ('Recent recorded logins','Recent available login records; inventory only.'),
     ('Package integrity','Deep Scan checks selected installed packages against local package metadata.'),
     ('ClamAV malware scan','Known-malware scan of the selected scope; engine limits apply.'),
-    ('Lynis security audit','Live or imported system-hardening audit, not a malware verdict.'),
-    ('AIDE file integrity','Live or imported AIDE database comparison; scope depends on the source configuration.'),
-    ('Rootkit screening','Run chkrootkit from Audit. Review indicators manually.'),
+    ('Lynis security audit','Imported system-hardening audit, not a malware verdict.'),
+    ('AIDE file integrity','Imported AIDE database comparison; scope depends on the source configuration.'),
+    ('Rootkit screening','Live screening is disabled in this build.'),
     ('Baseline signature','Ed25519 verification against an independently trusted public key.'),
 ]
 
@@ -389,7 +389,7 @@ class Window(QWidget):
         t.addLayout(grid); note=label('Readiness checks show tool presence, not successful audits. Tool availability varies by distribution.','muted'); note.setWordWrap(True); t.addWidget(note); layout.addWidget(tile)
         tile,t=panel(); t.setContentsMargins(12,9,12,9); t.addWidget(label('Your security workspace','section')); self.home_last=label('No completed scan in this session.','muted'); self.home_last.setWordWrap(True); t.addWidget(self.home_last)
         grid=QGridLayout(); grid.setSpacing(7)
-        for i,(title,desc,action) in enumerate((('Scanner tools','Inspect installed security utilities.',self.show_tools),('Run / import audit','Lynis, AIDE and rootkit screening.',self.import_audit),('Manage baselines','Verify a signed reference.',self.go_baseline),('Protect files','Encrypt, decrypt and verify checksums.',self.go_vault))):
+        for i,(title,desc,action) in enumerate((('Scanner tools','Inspect installed security utilities.',self.show_tools),('Import audit','Lynis and AIDE reports.',self.import_audit),('Manage baselines','Verify a signed reference.',self.go_baseline),('Protect files','Encrypt, decrypt and verify checksums.',self.go_vault))):
             cell,cl=panel(); cl.setContentsMargins(9,6,9,6); cl.setSpacing(4); b=QPushButton(title); b.clicked.connect(action); cl.addWidget(b); d=label(desc,'muted'); d.setWordWrap(True); cl.addWidget(d); grid.addWidget(cell,i//2,i%2)
         t.addLayout(grid); layout.addWidget(tile)
 

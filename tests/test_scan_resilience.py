@@ -110,3 +110,20 @@ class DesktopChecks(unittest.TestCase):
                                scan_clamav=launch)
         self.assertEqual(result, "cancelled")
         launch.assert_not_called()
+
+    def test_missing_snapshot_cannot_be_signed(self):
+        from types import SimpleNamespace
+        from zerotamper import window as ui
+        w = SimpleNamespace(report={"snapshot_failed": True, "snapshot": {}})
+        with patch.object(ui.QMessageBox, "warning") as warning, \
+             patch.object(ui, "sign_baseline") as sign:
+            ui.Window.save_baseline(w)
+            warning.assert_called_once()
+            sign.assert_not_called()
+
+    def test_clamav_failure_is_not_a_clean_scan(self):
+        report = self.run_scan(scan_clamav=Mock(side_effect=OSError()))
+        rows = {row["name"]: row for row in report["findings"]}
+        self.assertEqual(rows["ClamAV malware scan"]["status"], "NOT CHECKED")
+        self.assertEqual(rows["Protected file integrity"]["status"], "REVIEW")
+        self.assertIn("Baseline signature", rows)

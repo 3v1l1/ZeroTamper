@@ -17,8 +17,8 @@ WORKER_DEFAULTS = {
 PENDING = {
     "Lynis security audit": "Open Audit to import a Lynis report.",
     "AIDE file integrity": "Open Audit to import an AIDE JSON report.",
-    "Rootkit screening": "Live rootkit screening is disabled in this build.",
-    "Administrator protected integrity": "Live protected integrity checks are disabled in this build.",
+    "Rootkit screening": "Live rootkit screening (chkrootkit) is disabled in this build.",
+    "Administrator protected integrity": "Live Protected Integrity checks are disabled in this build.",
 }
 
 
@@ -50,6 +50,8 @@ def coverage_reason(row):
         return None
     name = row.get("name")
     detail = str(row.get("detail") or "").strip()
+    if name in ("Rootkit screening", "Administrator protected integrity") and detail == PENDING[name]:
+        return "Disabled"
     if name in PENDING and detail in (WORKER_DEFAULTS[name], PENDING[name]):
         return "Audit required"
     if name in BASELINES and detail.startswith((
@@ -118,7 +120,7 @@ def coverage_summary(rows):
                 remaining.append(row["name"])
     parts = []
     for key, label in (("Needs baseline","need a baseline"),("Deep Scan only","Deep Scan only"),
-                       ("Audit required","require Audit"),
+                       ("Audit required","require Audit"), ("Disabled","disabled"),
                        ("Partial check","partial"),("Not checked","other")):
         if counts[key]:
             if counts[key] == 1:
