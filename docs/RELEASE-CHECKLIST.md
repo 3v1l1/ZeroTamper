@@ -1,0 +1,64 @@
+# ZeroTamper release checklist
+
+**Maintainer record · RC15 · 28 December 2026 · Private evaluation only**
+
+## Tested artifact
+
+- Archive: `ZeroTamper-v0.9.0-rc15.tar.gz`
+- SHA-256: `c81ebd37b1eac12e8d6f5f7a57e1734558c998eeab6d4e45adc35a2d23527f55`
+- This digest identifies the tested RC15 archive only. This documentation pack is separate. Rebuilds, including documentation edits inside the archive, require fresh verification, a new digest and a new release signature.
+- The helper manifest and release manifest cover different files. A verified helper does not authenticate the release archive.
+
+## Evidence from the maintainer’s Tumbleweed run
+
+| Check | Observed result |
+|---|---|
+| Python and Qt bindings | CPython 3.13.18 and PySide6 6.12.1 |
+| Unit and regression suite | 1,369 total, 1,364 passed, five Debian-specific skips, zero failures |
+| Packaging | Installer security and installation smoke scripts passed |
+| Desktop | Window visible, no portal warning observed during the launch check |
+| Quick Scan | 103 files scanned, zero engine hits, one error and one MaxFileSize alert. Incomplete coverage |
+| Mixed alerts | Both views displayed the signature sample first and the oversized file separately |
+| Deep scheduling | Three temporary targets exercised three phases. A later detection survived. This was a fixture test |
+| Release check | Blocked on the pinned Qt dependency |
+
+Compatibility checks used disposable signing keys. RC9, RC14 and RC15 verified the RC9 and RC15 test references and rejected changed copies. These checks do not certify every historical baseline. The isolated test harness called OpenSSL directly. Production trust checks were unchanged.
+
+## Before any public release
+
+- [ ] Confirm repository ownership, private staging visibility and the exact reviewed commit. Exclude keys, reports, databases, local logs and virtual environments. Verify the intended contents of the release archive independently of Git ignore rules.
+- [ ] Resolve [Qt CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt). Review matching Linux wheels and update both dependency pins and hashes. The current release check accepts matching 6.12.x versions from 6.12.2. A different series or a vendor backport needs separate review.
+- [ ] Install the new lock in a clean environment. Run the release check on the exact source tree. RC15 currently refuses release. Never interpret the local suite’s exit code as release approval.
+- [ ] Review all beta wording in README, SECURITY, release notes, installer and guide. Keep version strings consistent. State the tested distribution, incomplete coverage behavior and experimental platforms. Keep the helper disabled and check for previously installed copies.
+- [ ] Establish a monitored private security contact. Verify the intended reporting flow from a tester account before inviting reports. Keep sensitive findings out of public issues.
+- [ ] Repeat the suite and both installer scripts with a hash-verified wheelhouse. Confirm each script actually ran. Test launch, Quick Scan, cancellation and recovery, mixed detections, encrypted export and decryption, and signed reference comparison. Record the limits of any live Deep Scan.
+- [ ] Build the final archive once. Sign its checksum manifest with the release key, verify from a clean directory and publish the archive digest and public-key fingerprint through an independent trusted channel. Never distribute a private key or passphrase.
+
+## Local verification commands
+
+Use the extracted RC15 source directory as a regular desktop user. The standard verification script uses a compatible existing Python environment. Set ZEROTAMPER_WHEELHOUSE to the approved wheel directory for installer tests.
+
+```bash
+bash verify-rc15.sh --quick
+```
+
+Run the release gate separately. A blocked result stops publication. The release invocation alone does not run the live Quick Scan.
+
+```bash
+bash verify-rc15.sh --release
+```
+
+## Verify the eventual signed release
+
+Obtain the archive, public key, checksum manifest and detached signature. Before running verification commands, compare the public-key PEM digest and the exact archive digest with independently trusted values. Check that the manifest names the intended archive. Stop on any mismatch.
+
+```bash
+sha256sum zerotamper-release.pub
+openssl pkeyutl -verify -rawin -pubin -inkey zerotamper-release.pub \
+  -in SHA256SUMS -sigfile SHA256SUMS.sig &&
+sha256sum --strict -c SHA256SUMS
+```
+
+## Release decision
+
+Record the final version, commit, archive digest, verification date, test environment, observed skips, known gaps, reporting owner and go/no-go decision. RC15 remains unsigned and blocked for publication.

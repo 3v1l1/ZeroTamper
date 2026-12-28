@@ -2,7 +2,21 @@
 
 Linux desktop device-integrity and file-security toolkit. **RC15 is for local testing only.**
 
-The initial target is openSUSE Tumbleweed x86_64. Debian and Arch integrations remain experimental. Review reports before sharing them. The application records its version in new reports and the helper version on successful live audit results.
+ZeroTamper compares a Linux device with a signed baseline, checks startup entries and runs on-demand malware scans. You can run a first scan without a baseline.
+
+> **Private evaluation only.** The pinned Qt runtime still blocks public release. Keep the administrator helper disabled. Run the installer and desktop app as your ordinary user.
+
+## Start here
+
+1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
+2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
+3. [Verify the RC15 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
+
+[PDF guide](docs/ZeroTamper-RC15-User-Guide-v3.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
+
+The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
+
+## What a scan can tell you
 
 Startup checks retain the 256 KiB lookup budget. When long paths would fill it, the live scan uses fixed-width identifiers to locate gaps without discarding unrelated comparisons. An inaccessible subtree remains uncertain.
 
@@ -20,7 +34,7 @@ The recipient field can suggest the public key currently in Vault. Verify it bef
 
 Deep Scan starts up to three ClamAV processes in sequence. It checks system configuration and binary directories first, temporary storage next, then the remaining targets. Each phase shares the remaining time equally with later phases. Unused time rolls forward. If one phase times out, the next can still run. A large directory can still delay other directories within its phase. The overall time and output limits remain in effect. Retry individual paths in Custom Scan.
 
-**Review • not fully scanned** means an engine limit prevented complete inspection. Look under ClamAV details for up to five reported oversized names and, for directly selected files, the size observed before scanning when available. Names come from scanner output. Inspect original evidence privately before taking action. A file size limit alone does not establish an infection. Other errors can coexist with that limit. ClamAV 1.5.5 can report a size alert and an error for the same file, even when it scans zero bytes. A scan of multiple files may have unrelated errors. For an installer image, compare the SHA-256 in Vault with the publisher’s signed checksum for that exact release after verifying the signature. This checks the download separately from malware scanning.
+**Review • not fully scanned** means an engine limit prevented complete inspection. Look under ClamAV details for up to five reported oversized names and, for directly selected files, the size observed before scanning when available. Names come from scanner output. Inspect original evidence privately before taking action. A file size limit alone does not establish an infection. Other errors can coexist with that limit. ClamAV 1.5.5 can report a size alert and an error for the same file, even when it scans zero bytes. A scan of multiple files may have unrelated errors.
 
 For an installer image, verify the publisher's signed checksum for the exact snapshot before comparing the digest under **Vault → Calculate / Verify SHA-256**. File identity and malware coverage are separate results. A checksum match cannot clear a scan limitation.
 
@@ -46,7 +60,7 @@ After verifying the archive, use the desktop app as a regular user. Record the r
 
 ## Install
 
-Requires Linux, Python 3.10+ with venv and pip, and a working Qt desktop. From this directory run `bash install.sh` as your regular user. The installer downloads PySide6 from the Python package index into a dedicated virtual environment; no sudo is used. Open ZeroTamper from your application menu. To uninstall, close the app and run `bash uninstall.sh`. Installation uses `$XDG_DATA_HOME/zerotamper` (default `~/.local/share/zerotamper`). The uninstaller removes that directory and its own launcher; store keys, baselines, reports and encrypted files elsewhere. To launch from source instead, create `.venv`, install `requirements.txt`, and run `python -m zerotamper`.
+The pinned installer requires a Linux x86_64 desktop with glibc 2.34 or newer and CPython 3.10–3.15 with venv and pip. From this directory run `bash install.sh` as your regular user. The installer downloads PySide6 from the Python package index into a dedicated virtual environment; no sudo is used. Open ZeroTamper from your application menu. To uninstall, close the app and run `bash uninstall.sh`. Installation uses `$XDG_DATA_HOME/zerotamper` (default `~/.local/share/zerotamper`). The uninstaller removes that directory and its own launcher; store keys, baselines, reports and encrypted files elsewhere. To launch from source instead, create `.venv`, install `requirements.txt`, and run `python -m zerotamper`.
 
 ## Capabilities
 
