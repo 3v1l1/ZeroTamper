@@ -29,6 +29,7 @@ from .dashboard_model import (
     counts_for, home_scan_summary, GROUPS,
     review_overview, STATUS_HELP,
 )
+from . import live_audit
 from .live_audit import ENGINES, helper_ready
 from .protected_integrity import compare_protected_inventory
 from .trusted_exec import find_executable
@@ -67,9 +68,9 @@ CHECKS = [
     ('Recent recorded logins','Recent available login records; inventory only.'),
     ('Package integrity','Deep Scan checks selected installed packages against local package metadata.'),
     ('ClamAV malware scan','Known-malware scan of the selected scope; engine limits apply.'),
-    ('Lynis security audit','Live or imported system-hardening audit, not a malware verdict.'),
-    ('AIDE file integrity','Live or imported AIDE database comparison; scope depends on the source configuration.'),
-    ('Rootkit screening','Run chkrootkit from Audit. Review indicators manually.'),
+    ('Lynis security audit','Imported system-hardening audit, not a malware verdict.'),
+    ('AIDE file integrity','Imported AIDE database comparison; scope depends on the source configuration.'),
+    ('Rootkit screening','Live screening is disabled in this build.'),
     ('Baseline signature','Ed25519 verification against an independently trusted public key.'),
 ]
 
@@ -388,7 +389,7 @@ class Window(QWidget):
         t.addLayout(grid); note=label('Readiness checks show tool presence, not successful audits. Tool availability varies by distribution.','muted'); note.setWordWrap(True); t.addWidget(note); layout.addWidget(tile)
         tile,t=panel(); t.setContentsMargins(12,9,12,9); t.addWidget(label('Your security workspace','section')); self.home_last=label('No completed scan in this session.','muted'); self.home_last.setWordWrap(True); t.addWidget(self.home_last)
         grid=QGridLayout(); grid.setSpacing(7)
-        for i,(title,desc,action) in enumerate((('Scanner tools','Inspect installed security utilities.',self.show_tools),('Run / import audit','Lynis, AIDE and rootkit screening.',self.import_audit),('Manage baselines','Verify a signed reference.',self.go_baseline),('Protect files','Encrypt, decrypt and verify checksums.',self.go_vault))):
+        for i,(title,desc,action) in enumerate((('Scanner tools','Inspect installed security utilities.',self.show_tools),('Import audit','Lynis and AIDE reports.',self.import_audit),('Manage baselines','Verify a signed reference.',self.go_baseline),('Protect files','Encrypt, decrypt and verify checksums.',self.go_vault))):
             cell,cl=panel(); cl.setContentsMargins(9,6,9,6); cl.setSpacing(4); b=QPushButton(title); b.clicked.connect(action); cl.addWidget(b); d=label(desc,'muted'); d.setWordWrap(True); cl.addWidget(d); grid.addWidget(cell,i//2,i%2)
         t.addLayout(grid); layout.addWidget(tile)
 
@@ -399,6 +400,9 @@ class Window(QWidget):
         ready={'ClamAV':tool('clamscan'),'Encryption (age)':tool('age'),'Audit helper':'Available' if helper_ready() else 'Not available', 'Lynis':tool('lynis',True),'Rootkit screening':tool('chkrootkit',True)}
         # A root-only database cannot be reliably inspected by the desktop user.
         ready['AIDE reference']='Check via audit' if tool('aide',True)=='Found' else 'AIDE not found / inaccessible'
+        if not live_audit.LIVE_AUDITS_ENABLED:
+            ready.update({'Audit helper': 'Disabled in this build', 'AIDE reference': 'Import only',
+                          'Rootkit screening': 'Disabled in this build'})
         for k,v in ready.items(): self.readiness[k].setText(v)
         self.chart_button.setAccessibleDescription(self.compact_coverage.text())
         self.chart_button.setToolTip(self.compact_coverage.text())
@@ -452,17 +456,31 @@ class Window(QWidget):
         if self.worker and self.worker.isRunning():
             QMessageBox.information(self,'Scan running','Finish or cancel the current scan before importing an audit.'); return
         if self.report is None or self.report.get('cancelled') is True:
-            self.go_home(); QMessageBox.information(self,'Security audits','Run a Quick Scan first. Then run or import an audit.'); return
+            self.go_home(); QMessageBox.information(self,'Security audits','Run a Quick Scan first. Then import an audit report.'); return
         dialog=QDialog(self); dialog.setWindowTitle('ZeroTamper | Security audits'); dialog.setMinimumWidth(510)
-        layout=QVBoxLayout(dialog); hero,h=panel('hero'); h.addWidget(label('LOCAL / SECURITY AUDITS','eyebrow')); h.addWidget(label('Run or import security evidence','heading')); desc=label('Live audits require administrator authorization. The desktop itself never runs as root.','muted'); desc.setWordWrap(True); h.addWidget(desc); layout.addWidget(hero)
-        for engine,title,description in [('lynis','Run system audit (Lynis)','System hardening and configuration checks.'),('aide','Run file integrity check (AIDE)','Requires an administrator-initialized dedicated reference.'),('chkrootkit','Run rootkit screening (chkrootkit)','Local indicator checks; review output manually.'),
-                            ('integrity','Run Protected Integrity','Compare protected configuration hashes and metadata with a signed baseline.')]: 
-            tile,t=panel(); b=QPushButton(title); b.clicked.connect(lambda checked=False,name=engine:(dialog.accept(),self.run_live_audit(name))); t.addWidget(b); note=label(description,'muted'); note.setWordWrap(True); t.addWidget(note); layout.addWidget(tile)
-        note=label('Live audit helper: '+('available' if helper_ready() else 'not installed / unavailable; see README'),'muted'); layout.addWidget(note)
+        layout = QVBoxLayout(dialog)
+        hero, h = panel('hero')
+        h.addWidget(label('LOCAL / SECURITY AUDITS', 'eyebrow'))
+        h.addWidget(label('Security evidence', 'heading'))
+        description = ('Live audits require administrator authorization.'
+                       if live_audit.LIVE_AUDITS_ENABLED else
+                       'Live administrator audits are disabled in this build. '
+                       'You can import existing Lynis and AIDE reports.')
+        desc = label(description, 'muted')
+        desc.setWordWrap(True)
+        h.addWidget(desc)
+        layout.addWidget(hero)
+        if live_audit.LIVE_AUDITS_ENABLED:
+            for engine,title,description in [('lynis','Run system audit (Lynis)','System hardening and configuration checks.'),('aide','Run file integrity check (AIDE)','Requires an administrator-initialized dedicated reference.'),('chkrootkit','Run rootkit screening (chkrootkit)','Local indicator checks; review output manually.'),
+                                ('integrity','Run Protected Integrity','Compare protected configuration hashes and metadata with a signed baseline.')]:
+                tile,t=panel(); b=QPushButton(title); b.clicked.connect(lambda checked=False,name=engine:(dialog.accept(),self.run_live_audit(name))); t.addWidget(b); note=label(description,'muted'); note.setWordWrap(True); t.addWidget(note); layout.addWidget(tile)
+            note=label('Live audit helper: '+('available' if helper_ready() else 'not installed / unavailable; see README'),'muted'); layout.addWidget(note)
         for engine,description in [('Lynis','System hardening and configuration recommendations (.dat)'),('AIDE','File integrity comparison against an initialized database (.json)')]:
             tile,t=panel(); b=QPushButton('Import '+engine+' report'); b.clicked.connect(lambda checked=False, name=engine: (dialog.accept(),self.import_audit_file(name))); t.addWidget(b); note=label(description,'muted'); note.setWordWrap(True); t.addWidget(note); layout.addWidget(tile)
         note=label('Imported reports are historical, unsigned evidence, not live checks. Verify their origin and scope independently.','muted'); note.setWordWrap(True); layout.addWidget(note); dialog.exec()
     def run_live_audit(self,engine):
+        if not live_audit.LIVE_AUDITS_ENABLED:
+            return
         if self.report is None or self.report.get('cancelled') is True or (self.worker and self.worker.isRunning()) or self.vault.busy(): return
         if not helper_ready():
             QMessageBox.warning(self,'Audit unavailable','The administrator helper or pkexec is missing or unsafe. See README.'); return
@@ -613,7 +631,7 @@ class Window(QWidget):
             if item.text(0)==row['name']: self.tree.setCurrentItem(item); break
 
     def show_tools(self):
-        text='\n'.join(f'{name}: '+('available' if find_executable(cmd) else 'missing / untrusted / inaccessible') for name,cmd in [('age encryption','age'),('age key generation','age-keygen'),('ClamAV','clamscan'),('Secure Boot utility','mokutil'),('Network inventory','ss'),('Service inventory','systemctl'),('USB inventory','lsusb'),('Login history','last'),('Lynis','lynis'),('AIDE','aide'),('chkrootkit','chkrootkit'),('OpenSSL signing','openssl')]); QMessageBox.information(self,'Scanner tools',text+'\n\nAvailability does not guarantee successful scans. Live audits require the administrator helper. Lynis and AIDE imports remain available.')
+        text='\n'.join(f'{name}: '+('available' if find_executable(cmd) else 'missing / untrusted / inaccessible') for name,cmd in [('age encryption','age'),('age key generation','age-keygen'),('ClamAV','clamscan'),('Secure Boot utility','mokutil'),('Network inventory','ss'),('Service inventory','systemctl'),('USB inventory','lsusb'),('Login history','last'),('Lynis','lynis'),('AIDE','aide'),('chkrootkit','chkrootkit'),('OpenSSL signing','openssl')]); QMessageBox.information(self,'Scanner tools',text+'\n\nAvailability does not guarantee successful scans. Live administrator audits are disabled in this build. Lynis and AIDE imports remain available.')
     def online_lookup_allowed(self):
         return self.settings.value('privacy/allow_virustotal', True, type=bool)
     def report_directory(self):
@@ -885,7 +903,7 @@ class Window(QWidget):
         for status,title in [('DETECTED','Detection'),('REVIEW','Needs review'),('NOT CHECKED','Not checked'),('INFO','Information'),('NO FINDING','No finding'),('NO CHANGE','No change')]:
             help_text = STATUS_HELP[status]
             if status == 'NOT CHECKED':
-                help_text += ' This includes partial checks, missing baselines and pending audits. Open Audit in the sidebar to run them. Select a row for details.'
+                help_text += ' This includes partial checks, missing baselines and pending audits. Open Audit to import Lynis or AIDE reports. Select a row for details.'
             l.addWidget(label(title,'section')); note=label(help_text); note.setWordWrap(True); l.addWidget(note)
         b=QPushButton('Close'); b.clicked.connect(d.accept); l.addWidget(b); d.exec()
     def show_detail(self, item, previous):
@@ -1013,6 +1031,10 @@ class Window(QWidget):
                     self, 'Baseline rejected', str(exc)
                 )
     def save_baseline(self):
+        if self.report and self.report.get('snapshot_failed'):
+            QMessageBox.warning(self, 'Snapshot unavailable',
+                                'Run a new scan before signing a baseline.')
+            return
         if not self.report or self.report.get('cancelled') is True: return
         if any(r['status']=='DETECTED' for r in self.report['findings']):
             QMessageBox.warning(self,'Detections present','Investigate detections and independently establish a trusted state before signing a baseline.'); return

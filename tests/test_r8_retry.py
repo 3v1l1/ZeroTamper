@@ -9,6 +9,7 @@ from zerotamper.dashboard_reasons import result_label
 ENGINES={'chkrootkit':'Rootkit screening','lynis':'Lynis security audit',
          'integrity':'Administrator protected integrity','aide':'AIDE file integrity'}
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class Retry(unittest.TestCase):
     def setUp(self):
         self.old=dict(name=ENGINES['chkrootkit'],status='REVIEW',detail='Previous warning',

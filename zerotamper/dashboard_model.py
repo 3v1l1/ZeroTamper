@@ -1,6 +1,7 @@
 """Presentation only: no scans, inference of compromise, or report mutation."""
 import re
 from collections import Counter
+from .dashboard_reasons import PENDING as AUDIT_GUIDANCE
 
 GROUPS = (
     ('clear','No finding / change','#49eeb9'),
@@ -20,7 +21,7 @@ ACTIONS = {
     'Package integrity':'Run Deep Scan and review the recorded package evidence. Do not weaken system permissions.',
     'Secure Boot':'If disabled unexpectedly, review your boot configuration. Do not change firmware settings automatically.',
     'Device identity':'Load the independently trusted signed baseline and investigate unexpected differences.',
-    'Administrator protected integrity':'Review protected configuration changes against independently trusted copies. Run the optional administrator check if evidence is unavailable.',
+    'Administrator protected integrity':'Review protected configuration changes against independently trusted copies. Live checks are disabled in this build.',
     'Protected file integrity':'Compare changed or unverified files with independent trusted copies. Do not weaken file permissions.',
     'Enabled services':'Investigate unexpected enabled services before disabling anything.',
     'Privileged local accounts':'Review unexpected UID 0 accounts with your administrator.',
@@ -679,7 +680,8 @@ def finding_view(row, scope=''):
         evidence=[s.strip()[:220] for s in detail.splitlines() if s.strip()][:3]
     if not evidence: evidence=['No additional evidence available.']
     if status=='PENDING': action='Run a device scan first.'
-    elif status=='NOT CHECKED' and name in ('Lynis security audit','Rootkit screening','AIDE file integrity'): action='Review the reason above, then run or import the appropriate audit when available.'
+    elif status == 'NOT CHECKED' and name in AUDIT_GUIDANCE:
+        action = AUDIT_GUIDANCE[name]
     else: action=ACTIONS.get(name,'Review the original evidence before acting.')
     return {'summary':summary,'stats':stats,'evidence':evidence,'why':why,'action':action}
 
@@ -743,7 +745,7 @@ BEGINNER_GUIDES = {
     'Device identity': ('Compares this installation’s machine identifier with a trusted reference, not the physical hardware.', 'Load your independently trusted signed baseline. If the identity differs, check whether the OS was reinstalled or the reference belongs to another device.'),
     'Administrator protected integrity': (
         'Checks important administrator-protected configuration files, including hashes and permissions.',
-        'Run Protected Integrity from Audit. Review changes against the original signed baseline; do not replace a trusted baseline merely to clear warnings.'
+        'Review changes against the original signed baseline; do not replace a trusted baseline merely to clear warnings.'
     ),
     'Protected file integrity': ('Compares selected important configuration files with a saved reference. Some files may be inaccessible.', 'Open technical evidence to see changed or inaccessible paths. Check whether a known update explains the changes. Do not change permissions just to make a check pass.'),
     'Privileged local accounts': ('Accounts with user ID 0 can control the whole operating system.', 'Root is normally expected. If other UID 0 accounts appear, identify their purpose with your administrator before changing them.'),
@@ -816,8 +818,8 @@ def beginner_view(row, scope=''):
         result='This check has not completed.' if status!='PENDING' else 'This check is waiting for a scan.'
         facts=technical['evidence']
         if status=='PENDING': action='Go to Home and run a device scan.'
-        elif name in ('AIDE file integrity','Lynis security audit','Rootkit screening'):
-            action='Use Audit to run the corresponding security check if the tool is available. AIDE also needs a separately initialized trusted reference. Review the reason in the evidence before retrying.'
+        elif name in AUDIT_GUIDANCE:
+            action = AUDIT_GUIDANCE[name]
         elif name in ('Device identity','Protected file integrity','Enabled services','Startup persistence inventory','Administrator protected integrity','Baseline signature'):
             action='Review why the check was incomplete. If a trusted reference is missing, load your independently trusted signed baseline and run a new scan. Do not create a reference from a suspicious device.'
         else: action='Review the reason in technical evidence. Check the required tool or permissions before retrying.'

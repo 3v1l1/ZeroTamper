@@ -7,6 +7,7 @@ from unittest.mock import Mock, patch
 from zerotamper import live_audit as client
 
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class AuditTimeoutTests(unittest.TestCase):
 
     def process(self):

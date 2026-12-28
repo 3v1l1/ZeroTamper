@@ -4,7 +4,8 @@ import subprocess
 from PySide6.QtCore import QThread, Signal
 
 from . import __version__
-from .scanner import scan
+from .scanner import scan, checked, failed_check
+from .dashboard_reasons import PENDING
 from .malware import DEFAULT_DEEP, scan_seconds
 from .package_finding import collect_package_finding
 from .malware import observed_alerts, ScanCancelled, malware_targets, scan_clamav
@@ -38,44 +39,54 @@ class Worker(QThread):
         try:
             self.check_cancel()
             report=scan(self.baseline,self.stage,False)
-            integrity=protected_integrity_result(report['snapshot'],self.baseline)
-            report['findings']=[integrity if row['name']==integrity['name'] else row for row in report['findings']]
-            self.check_cancel()
+            rows = report['findings']
+            if not report.get('snapshot_failed'):
+                integrity = checked('Protected file integrity', protected_integrity_result,
+                                    report['snapshot'], self.baseline)
+                for i, old in enumerate(rows):
+                    if old['name'] == integrity['name']:
+                        if old['status'] in ('REVIEW', 'DETECTED') and integrity['status'] == 'NOT CHECKED':
+                            old['coverage_incomplete'] = True
+                            old['detail'] += '\n' + integrity['detail']
+                        else:
+                            rows[i] = integrity
+                        break
             self.stage('Inspecting startup persistence…')
-            report['findings'].append(
-                collect_startup_persistence(
-                    report['snapshot'],
-                    self.baseline,
-                    self.fingerprint,
-                    self.rejected,
-                    self.isInterruptionRequested,
-                )
-            )
+            rows.append(checked('Startup persistence inventory', collect_startup_persistence,
+                                report['snapshot'], self.baseline, self.fingerprint,
+                                self.rejected, self.isInterruptionRequested))
             self.stage('Collecting USB and login inventory…')
-            report['findings'].extend(extra_inventory())
+            try:
+                rows.extend(extra_inventory())
+            except ScanCancelled:
+                raise
+            except Exception as exc:
+                rows.extend(failed_check(name, exc) for name in
+                            ('Connected USB devices', 'Recent recorded logins'))
             self.check_cancel()
             if self.mode == 'Deep':
                 self.stage('Verifying selected installed packages…')
-            report['findings'].append(
-                collect_package_finding(
-                    self.mode,
-                    self.isInterruptionRequested,
-                )
-            )
+            rows.append(checked('Package integrity', collect_package_finding,
+                                self.mode, self.isInterruptionRequested))
             self.check_cancel()
-            targets,skipped=malware_targets(self.mode,self.target)
-            result=scan_clamav(targets,self.isInterruptionRequested,self.progress.emit,timeout=scan_seconds(self.mode, self.deep_minutes),skipped=skipped, mode=self.mode)
-            report['findings']=[r for r in report['findings'] if r['name']!='ClamAV malware scan']+[result]
+            targets, skipped = [], []
+            try:
+                targets, skipped = malware_targets(self.mode, self.target)
+                result = scan_clamav(targets, self.isInterruptionRequested, self.progress.emit,
+                                     timeout=scan_seconds(self.mode, self.deep_minutes),
+                                     skipped=skipped, mode=self.mode)
+            except ScanCancelled:
+                raise
+            except Exception as exc:
+                result = failed_check('ClamAV malware scan', exc)
+            rows[:] = [r for r in rows if r['name'] != 'ClamAV malware scan']
+            rows.append(result)
             self.check_cancel()
-            report['findings'].append({'name':'Lynis security audit','status':'NOT CHECKED','detail':'No audit run or imported for this report. Use Audit to run Lynis or import a report.'})
-            report['findings'].append({'name':'AIDE file integrity','status':'NOT CHECKED','detail':'No AIDE check run or imported for this report. Use Audit to check against a separately initialized reference database or import JSON.'})
-            report['findings'].append({'name':'Rootkit screening','status':'NOT CHECKED','detail':'Run optional chkrootkit screening from Audit.'})
-            report['findings'].append({
-                'name': 'Administrator protected integrity',
-                'status': 'NOT CHECKED',
-                'detail': 'Optional administrator-authorized check. Run Protected Integrity from Audit.'
-            })
-            report['findings'].append(baseline_signature_row(self.fingerprint,self.rejected,self.baseline))
+            rows.extend({'name': name, 'status': 'NOT CHECKED', 'detail': detail}
+                        for name, detail in PENDING.items())
+            rows.append(checked('Baseline signature', baseline_signature_row,
+                                self.fingerprint, self.rejected, self.baseline))
+            self.check_cancel()
             report['baseline_signer_sha256']=self.fingerprint
             report['app_version'] = __version__
             report['scan_mode']=self.mode; report['completed_at']=__import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat()

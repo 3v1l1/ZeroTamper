@@ -548,6 +548,7 @@ class HelperSecurityTests(unittest.TestCase):
             self.run_helper("lynis", active="timeout")
 
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class AuditClientSecurityTests(unittest.TestCase):
 
     def response(self, raw, code=0, cancel=False):
