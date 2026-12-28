@@ -100,3 +100,76 @@ jobs:
 
       - name: Smoke-test installation, GUI startup and removal
         run: bash tests/smoke_install.sh
+
+  linux:
+    name: ${{ matrix.distro }} / Qt offscreen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: Debian 13
+            image: debian:13
+          - distro: Fedora
+            image: fedora:latest
+          - distro: Arch Linux
+            image: archlinux:base
+          - distro: openSUSE Tumbleweed
+            image: opensuse/tumbleweed:latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Test distribution packages and user installation
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          set -eo pipefail
+          docker run --rm -i -v "$GITHUB_WORKSPACE:/source:ro" "$IMAGE" bash -seuo pipefail <<'CONTAINER' | tee "$RUNNER_TEMP/linux.log"
+          source /etc/os-release
+          echo "$PRETTY_NAME"
+          case "$ID" in
+            debian)
+              export DEBIAN_FRONTEND=noninteractive
+              apt-get update -qq
+              apt-get install -y --no-install-recommends ca-certificates python3-venv age openssl desktop-file-utils fontconfig fonts-dejavu-core libegl1 libgl1 libxkbcommon0 libdbus-1-3 libxcb-cursor0 util-linux procps passwd
+              ;;
+            fedora)
+              dnf install -y python3 python3-pip age openssl desktop-file-utils fontconfig dejavu-sans-fonts libglvnd-glx libglvnd-egl libxkbcommon dbus-libs xcb-util-cursor util-linux procps-ng shadow-utils diffutils findutils which
+              ;;
+            arch)
+              pacman -Syu --noconfirm --needed python python-pip age openssl desktop-file-utils fontconfig ttf-dejavu libglvnd libxkbcommon dbus xcb-util-cursor procps-ng shadow diffutils findutils which
+              ;;
+            opensuse-tumbleweed)
+              zypper --non-interactive install python3 python3-pip age openssl desktop-file-utils fontconfig dejavu-fonts 'libgthread-2.0.so.0()(64bit)' 'libGL.so.1()(64bit)' 'libEGL.so.1()(64bit)' libxkbcommon0 libdbus-1-3 libxcb-cursor0 util-linux procps shadow diffutils findutils which
+              ;;
+            *) exit 1 ;;
+          esac
+          useradd -m tester
+          cd /home/tester
+          runuser -u tester -- bash -seuo pipefail <<'TEST'
+          test "$(id -u)" -ne 0
+          export QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+          export ZEROTAMPER_WHEELHOUSE="$HOME/wheels"
+          mkdir src
+          cp -R /source/. src/
+          cd src
+          python3 --version
+          age --version
+          command -v age-keygen
+          (cd admin && sha256sum --strict --check HELPER-SHA256SUMS)
+          python3 -m venv "$HOME/venv"
+          py="$HOME/venv/bin/python"
+          "$py" -m pip download --only-binary=:all: --require-hashes -r requirements.txt -d "$ZEROTAMPER_WHEELHOUSE"
+          "$py" -m pip install --no-index --find-links "$ZEROTAMPER_WHEELHOUSE" --only-binary=:all: --require-hashes -r requirements.txt
+          "$py" -m pip check
+          "$py" -c 'from PySide6.QtWidgets import QApplication; from PySide6.QtCore import qVersion; print("Qt", qVersion()); app = QApplication([])'
+          "$py" -m unittest discover -s tests -v 2>&1 | tee "$HOME/tests.log"
+          grep -Eq '^Ran [1-9][0-9]* tests? in ' "$HOME/tests.log"
+          bash tests/test_installer_security.sh
+          bash tests/smoke_install.sh
+          TEST
+          CONTAINER
+          grep -E '^(Python |Qt |Ran |OK|PASS: ALL)' "$RUNNER_TEMP/linux.log" >> "$GITHUB_STEP_SUMMARY"
