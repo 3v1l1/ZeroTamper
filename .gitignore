@@ -17,3 +17,37 @@ ZeroTamper-private-*.json
 *.zip
 .pytest_cache/
 .coverage
+
+# Local credentials, key backups and signing directories
+.ssh/
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_*_sk
+*.pem.*
+*.p12
+*.pfx
+*.kdbx
+*.gpg
+*.asc.private
+*.key.bak
+*.key.old
+age-keys.txt
+age-identity*.txt
+ZeroTamper-Release-Keys/
+zerotamper-signing-*/
+
+# Local evidence and exported data. Keep synthetic test fixtures tracked.
+reports/
+baselines/
+private-evidence/
+*[Rr]eport*.json
+*[Bb]aseline*.json
+ZeroTamper-*-tests.*
+*.age.*
+*.db-wal
+*.db-shm
+*.core
+core
+core.[0-9]*

@@ -1,6 +1,6 @@
 # ZeroTamper tester feedback
 
-Use one copy per issue. Send it privately to the maintainer who invited you. For a suspected security issue, confirm a private reporting channel first. Keep the details out of public issues.
+Use one copy per issue. Send it privately to the maintainer who invited you. For a suspected security issue, follow the [security reporting instructions](../SECURITY.md). Keep the details out of public issues.
 
 ## What happened?
 

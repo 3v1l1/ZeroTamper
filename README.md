@@ -1,12 +1,19 @@
 # ZeroTamper — v0.9.0-rc15
 
-Linux desktop device-integrity and file-security toolkit. **RC15 is for local testing only.**
+**Linux device integrity monitoring, malware scanning and encrypted reporting.**
 
-ZeroTamper compares a Linux device with a signed baseline, checks startup entries and runs on-demand malware scans. You can run a first scan without a baseline.
+ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entries, compares selected files against a signed baseline and runs on-demand ClamAV scans. The dashboard separates detections from checks that could not finish.
 
-> **Private evaluation only.** The pinned Qt runtime still blocks public release. Keep the administrator helper disabled. Run the installer and desktop app as your ordinary user.
+> [!WARNING]
+> **Development build · RC15 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
+
+![Custom scan dashboard showing one ClamAV detection and 16 checks without a verdict](docs/images/scan-dashboard.webp)
+
+*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC15.*
 
 ## Start here
+
+You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [known limitations](RELEASE_NOTES.md).
 
 1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
@@ -25,6 +32,8 @@ A previously verified file or directory that becomes unverifiable requires revie
 The desktop application lives in a user-writable directory. Software running as your account could modify it.
 
 ## Export an encrypted report
+
+![RC7 report encryption dialog with Public key, Cancel and Passphrase choices](docs/images/encrypted-export.webp)
 
 Choose **Export report → Encrypt report (.age)**, then **Passphrase** or **Public key**. Confirm a new passphrase or paste a verified age recipient public key. Choose a new destination. The report is encrypted from memory. Keep the passphrase or the corresponding private identity safe. Cancelling ends this export. Your Vault defaults stay unchanged.
 
@@ -81,9 +90,9 @@ A scan that finishes on Home opens the Dashboard. If you switch pages during the
 - **Partial check** — some evidence was inaccessible. A lack of matches leaves a gap.
 - **Needs baseline** — load a trusted reference. Only create one from a system you independently trust.
 - **Deep Scan only** — use Deep Scan to include package verification.
-- **Audit required** — open Audit and run the named check. Quick and Deep scans leave these rows pending until evidence is attached.
+- **Audit required** — leave this check pending during RC15 evaluation. A standard scan cannot complete a privileged check.
 
-Run audits after the device scan. A new device scan starts a new report. Export earlier results first if you need to keep them. Plain JSON may contain paths, account names and system identifiers. Review it before sharing or use encrypted export.
+A new device scan starts a new report. Export earlier results first if you need to keep them. Plain JSON may contain paths, account names and system identifiers. Review it before sharing or use encrypted export.
 
 ### Cryptocurrency mining indicators
 
@@ -111,9 +120,11 @@ bash tests/test_installer_security.sh && bash tests/smoke_install.sh
 
 ## Release status
 
-This RC15 build is for local evaluation. See [release notes](RELEASE_NOTES.md) for earlier test results, known gaps and remaining release checks. Keep private keys, reports and baselines out of source packages.
+The RC15 evaluation archive is unsigned. A repository snapshot and the tested archive have different contents. Only use the recorded digest for the exact archive named in the [release checklist](docs/RELEASE-CHECKLIST.md). See [release notes](RELEASE_NOTES.md) for earlier test results, known gaps and remaining release checks. Keep private keys, reports and baselines out of source packages.
 
 ## Live administrator audits
+
+> **Maintainers only.** Skip this section during ordinary evaluation. Continue to [License](#license).
 
 The GUI remains unprivileged. Manual Lynis/AIDE imports still work. Live audits require a working desktop polkit agent, `pkexec`, system-installed tools, and the separate fixed-command helper. **The instructions below are for maintainers and authorized validation only.** Do not run the GUI with sudo. Live audits do not request passwordless access, repair files or update the AIDE reference. Third-party engines and their administrator-controlled configuration must be trusted; network isolation is not enforced. The helper uses a private temporary directory, a single-run lock, a ten-minute engine timeout and a cancellation pipe. The unprivileged client enforces a combined authorization and execution deadline of 12 minutes for external audit engines and 3 minutes for protected integrity collection. Cancellation closes the helper input pipe and uses bounded process cleanup. If termination cannot be confirmed, the application reports a warning and rejects incomplete evidence. Dismiss any remaining desktop authentication prompt manually.
 
@@ -255,7 +266,7 @@ of sender identity.
 
 ## Administrator-protected configuration integrity
 
-Open **Audit → Run Protected Integrity** to request administrator-authorized collection.
+For authorized maintainer validation only, **Audit → Run Protected Integrity** requests administrator authorization. Skip this step during RC15 evaluation.
 
 - The desktop application remains unprivileged.
 - Authorization is handled by the system's Polkit mechanism.
