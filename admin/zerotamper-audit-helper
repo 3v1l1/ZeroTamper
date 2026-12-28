@@ -1,0 +1,675 @@
+#!/usr/bin/python3 -I
+"""Optional root-owned entry point. No caller-selected paths or commands."""
+import os, sys, stat, shutil, tempfile, subprocess, time, signal, select, json, resource, fcntl
+from pathlib import Path
+
+HELPER_VERSION = '0.9.0-rc2.2'
+PATH = '/usr/sbin:/usr/bin:/sbin:/bin'
+ENV = {'PATH': PATH, 'HOME': '/root', 'LANG': 'C', 'LC_ALL': 'C', 'TERM': 'dumb'}
+LIMIT = 8 * 1024 * 1024
+TIMEOUT = 600
+AIDE_CONFIG = '/etc/zerotamper-aide.conf'
+AIDE_DB = '/var/lib/zerotamper-aide/reference.db'
+
+def trusted(path):
+    """Validate every traversed component, including symbolic links."""
+    from collections import deque
+
+    path = Path(path)
+
+    if not path.is_absolute():
+        raise ValueError('Absolute trusted path required.')
+
+    root = Path('/')
+    current = root
+    pending = deque(path.parts[1:])
+    links = 0
+
+    def check(info, location):
+        if info.st_uid != 0 or info.st_mode & 0o022:
+            raise ValueError(
+                'Unsafe ownership or permissions: ' + str(location)
+            )
+
+    check(root.lstat(), root)
+
+    while pending:
+        part = pending.popleft()
+
+        if part in ('', '.'):
+            continue
+
+        if part == '..':
+            current = current.parent
+            continue
+
+        candidate = current / part
+        info = candidate.lstat()
+
+        if stat.S_ISLNK(info.st_mode):
+            if info.st_uid != 0:
+                raise ValueError(
+                    'Untrusted symbolic link: ' + str(candidate)
+                )
+
+            links += 1
+
+            if links > 40:
+                raise ValueError('Too many symbolic links.')
+
+            target = Path(os.readlink(candidate))
+
+            if target.is_absolute():
+                current = root
+                parts = target.parts[1:]
+            else:
+                parts = target.parts
+
+            pending.extendleft(reversed(parts))
+            continue
+
+        check(info, candidate)
+
+        if pending and not stat.S_ISDIR(info.st_mode):
+            raise ValueError('Invalid trusted path ancestor.')
+
+        current = candidate
+
+    info = current.lstat()
+    check(info, current)
+
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError(
+            'Not a regular trusted file: ' + str(current)
+        )
+
+    return str(current)
+
+
+def executable(name):
+    p = shutil.which(name, path=PATH)
+
+    if not p:
+        raise ValueError(
+            name + ' is not installed in the system PATH.'
+        )
+
+    resolved = trusted(p)
+    info = os.stat(resolved)
+
+    if not info.st_mode & 0o111:
+        raise ValueError('Trusted file is not executable.')
+
+    return resolved
+
+def commands(engine, work):
+    if engine == 'lynis':
+        return [executable('lynis'), 'audit', 'system', '--quick', '--no-colors', '--no-plugins', '--report-file', str(work/'report.dat'), '--logfile', str(work/'audit.log')]
+    if engine == 'aide':
+        trusted(AIDE_CONFIG); trusted(AIDE_DB)
+        return [executable('aide'), '--config='+AIDE_CONFIG, '--check']
+    if engine == 'chkrootkit':
+        return [executable('chkrootkit'), '-n', '-p', PATH]
+    raise ValueError('Unsupported audit engine.')
+
+
+INTEGRITY_FILE_LIMIT = 1024 * 1024
+INTEGRITY_TOTAL_LIMIT = 32 * 1024 * 1024
+INTEGRITY_DIRECTORY_LIMIT = 256
+
+
+def integrity_hash_at(directory_fd, name, budget, *, require_root=False):
+    """Hash a pinned regular file without following symbolic links."""
+    import hashlib
+
+    fd = None
+
+    try:
+        fd = os.open(
+            name,
+            os.O_PATH | os.O_NOFOLLOW | os.O_CLOEXEC,
+            dir_fd=directory_fd
+        )
+
+        before = os.fstat(fd)
+
+        if require_root and (
+            before.st_uid != 0
+            or before.st_mode & 0o022
+            or before.st_nlink != 1
+        ):
+            return {'state': 'unavailable'}
+
+        if not stat.S_ISREG(before.st_mode):
+            return {'state': 'unavailable'}
+
+        if (
+            before.st_size > INTEGRITY_FILE_LIMIT
+            or before.st_size + 1 > budget[0]
+        ):
+            return {'state': 'unavailable'}
+
+        allowance = before.st_size + 1
+        budget[0] -= allowance
+
+        read_fd = os.open(
+            f'/proc/self/fd/{fd}',
+            os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC
+        )
+
+        with os.fdopen(read_fd, 'rb') as stream:
+            raw = stream.read(allowance)
+            after = os.fstat(stream.fileno())
+
+        if (
+            len(raw) != before.st_size
+            or before.st_dev != after.st_dev
+            or before.st_ino != after.st_ino
+            or before.st_size != after.st_size
+            or before.st_mtime_ns != after.st_mtime_ns
+            or before.st_ctime_ns != after.st_ctime_ns
+        ):
+            return {'state': 'unavailable'}
+
+        return {
+            'state': 'hashed',
+            'sha256': hashlib.sha256(raw).hexdigest(),
+            'uid': after.st_uid,
+            'gid': after.st_gid,
+            'mode': stat.S_IMODE(after.st_mode),
+            'size': after.st_size,
+        }
+
+    except FileNotFoundError:
+        return {'state': 'absent' if fd is None else 'unavailable'}
+
+    except OSError:
+        return {'state': 'unavailable'}
+
+    finally:
+        if fd is not None:
+            os.close(fd)
+
+
+
+INTEGRITY_ENTRY_LIMIT = 1024
+
+INTEGRITY_FILES = (
+    '/etc/passwd',
+    '/etc/group',
+    '/etc/sudoers',
+    '/etc/ssh/sshd_config',
+    '/etc/fstab',
+    '/etc/hosts',
+    '/etc/crontab',
+    '/etc/ld.so.preload',
+    '/etc/ld.so.conf',
+    '/etc/pam.conf',
+    '/etc/profile',
+)
+
+INTEGRITY_DIRECTORIES = (
+    '/etc/sudoers.d',
+    '/etc/ssh/sshd_config.d',
+    '/etc/pam.d',
+    '/etc/cron.d',
+    '/etc/cron.hourly',
+    '/etc/cron.daily',
+    '/etc/cron.weekly',
+    '/etc/cron.monthly',
+    '/etc/profile.d',
+    '/etc/ld.so.conf.d',
+)
+
+
+INTEGRITY_FILES += ('/usr/etc/sudoers', '/usr/etc/ssh/sshd_config')
+INTEGRITY_DIRECTORIES += ('/usr/etc/sudoers.d', '/usr/etc/ssh/sshd_config.d', '/usr/etc/pam.d', '/usr/lib/pam.d')
+
+
+def integrity_open_directory(path):
+    """Open each trusted directory component without symlink traversal."""
+    flags = (
+        os.O_RDONLY | os.O_DIRECTORY |
+        os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK
+    )
+
+    parts = Path(path).parts
+
+    if not parts or parts[0] != '/' or '..' in parts:
+        raise ValueError('Invalid integrity directory.')
+
+    fd = os.open('/', flags)
+
+    try:
+        for component in ('', *parts[1:]):
+            if component:
+                child = os.open(
+                    component, flags, dir_fd=fd
+                )
+
+                os.close(fd)
+                fd = child
+
+            info = os.fstat(fd)
+
+            if info.st_uid != 0 or info.st_mode & 0o022:
+                raise ValueError('Unsafe directory ownership or permissions.')
+
+        return fd
+
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def protected_inventory(is_cancelled=lambda: False):
+    files = {}
+    directories = {}
+
+    budget = [INTEGRITY_TOTAL_LIMIT]
+    remaining = INTEGRITY_ENTRY_LIMIT
+
+    deadline = time.monotonic() + 60
+
+    def check():
+        if is_cancelled():
+            raise ValueError('Integrity collection cancelled.')
+
+        if time.monotonic() >= deadline:
+            raise ValueError('Integrity collection timed out.')
+
+    for filename in INTEGRITY_FILES:
+        check()
+        path = Path(filename)
+
+        try:
+            fd = integrity_open_directory(path.parent)
+
+            try:
+                files[filename] = integrity_hash_at(
+                    fd, path.name, budget,
+                    require_root=True
+                )
+            finally:
+                os.close(fd)
+
+        except FileNotFoundError:
+            files[filename] = {'state': 'absent'}
+
+        except (OSError, ValueError):
+            files[filename] = {'state': 'unavailable'}
+
+    for directory in INTEGRITY_DIRECTORIES:
+        check()
+
+        try:
+            fd = integrity_open_directory(directory)
+
+        except FileNotFoundError:
+            directories[directory] = 'absent'
+            continue
+
+        except (OSError, ValueError):
+            directories[directory] = 'unavailable'
+            continue
+
+        try:
+            before = os.fstat(fd)
+            names = []
+
+            try:
+                with os.scandir(fd) as entries:
+                    for entry in entries:
+                        check()
+                        names.append(entry.name)
+
+                        if len(names) > INTEGRITY_DIRECTORY_LIMIT:
+                            break
+
+            except OSError:
+                directories[directory] = 'unavailable'
+                continue
+
+            if (
+                len(names) > INTEGRITY_DIRECTORY_LIMIT
+                or len(names) > remaining
+            ):
+                directories[directory] = 'partial'
+                continue
+
+            remaining -= len(names)
+            state = 'complete'
+
+            for name in sorted(names):
+                check()
+
+                result = integrity_hash_at(
+                    fd, name, budget,
+                    require_root=True
+                )
+
+                files[directory + '/' + name] = result
+
+                if result['state'] != 'hashed':
+                    state = 'partial'
+
+            after = os.fstat(fd)
+
+            if (
+                before.st_mtime_ns != after.st_mtime_ns
+                or before.st_ctime_ns != after.st_ctime_ns
+            ):
+                state = 'partial'
+
+            directories[directory] = state
+
+        finally:
+            os.close(fd)
+
+    check()
+
+    return {
+        'schema': 2,
+        'files': files,
+        'directories': directories,
+    }
+
+
+def cancelled():
+    # Caller keeps stdin pipe open; EOF or input requests cancellation.
+    return bool(select.select([0], [], [], 0)[0])
+
+
+def fingerprint_aide_file(path, max_bytes, is_cancelled=None):
+    """Fingerprint a private administrator-owned reference file."""
+    import hashlib
+
+    def check_cancel():
+        if is_cancelled is not None and is_cancelled():
+            raise ValueError('Audit cancelled.')
+
+    check_cancel()
+    path = Path(path)
+
+    if trusted(path) != str(path):
+        raise ValueError('Unexpected AIDE reference alias.')
+
+    def identity(info):
+        return (
+            info.st_dev, info.st_ino, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns,
+            info.st_mode, info.st_uid,
+            info.st_gid, info.st_nlink
+        )
+
+    fd = os.open(
+        path,
+        os.O_RDONLY | os.O_NOFOLLOW |
+        os.O_NONBLOCK | os.O_CLOEXEC
+    )
+
+    try:
+        before = os.fstat(fd)
+
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError('Unsafe AIDE reference file.')
+
+        stream = os.fdopen(fd, 'rb')
+    except BaseException:
+        os.close(fd)
+        raise
+
+    with stream as f:
+        if (
+            not stat.S_ISREG(before.st_mode)
+            or before.st_uid != 0
+            or stat.S_IMODE(before.st_mode) not in (0o400, 0o600)
+            or before.st_nlink != 1
+            or not 0 < before.st_size <= max_bytes
+        ):
+            raise ValueError('Unsafe AIDE reference file.')
+
+        digest = hashlib.sha256()
+        total = 0
+
+        while True:
+            check_cancel()
+            chunk = f.read(1024 * 1024)
+            if not chunk:
+                break
+
+            total += len(chunk)
+
+            if total > max_bytes:
+                raise ValueError('AIDE reference exceeded size limit.')
+
+            digest.update(chunk)
+
+        check_cancel()
+        after = os.fstat(f.fileno())
+        current = path.lstat()
+
+        if (
+            total != before.st_size
+            or identity(before) != identity(after)
+            or identity(before) != identity(current)
+        ):
+            raise ValueError('AIDE reference changed during fingerprinting.')
+
+    return {
+        'sha256': digest.hexdigest(),
+        'size': total,
+        'identity': identity(before)
+    }
+
+
+def aide_reference_state():
+    return {
+        'configuration': fingerprint_aide_file(
+            AIDE_CONFIG, 1024 * 1024, cancelled
+        ),
+        'database': fingerprint_aide_file(
+            AIDE_DB, 256 * 1024 * 1024, cancelled
+        )
+    }
+
+
+def read_bounded(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as f:
+        st = os.fstat(f.fileno())
+        if not stat.S_ISREG(st.st_mode) or st.st_size > LIMIT:
+            raise ValueError('Audit output exceeded limit or is not a regular file.')
+        raw = f.read(LIMIT+1)
+    if len(raw) > LIMIT: raise ValueError('Audit output exceeded limit.')
+    return raw.decode('utf-8', 'replace')
+
+def terminate(p):
+    """Terminate the audit process group with bounded waiting."""
+    try:
+        os.killpg(p.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        pass
+
+    time.sleep(1)
+
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+    try:
+        p.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(
+            'Privileged audit process termination '
+            'could not be confirmed.'
+        ) from None
+
+
+def integrity_report():
+    """Collect fixed-scope integrity evidence under a bounded deadline."""
+
+    def timeout_handler(signum, frame):
+        raise RuntimeError(
+            'Protected integrity collection timed out.'
+        )
+
+    previous = signal.signal(
+        signal.SIGALRM, timeout_handler
+    )
+
+    try:
+        signal.setitimer(signal.ITIMER_REAL, 65)
+
+        inventory = protected_inventory(cancelled)
+
+        if cancelled():
+            raise ValueError('Integrity collection cancelled.')
+
+        report = json.dumps(
+            inventory,
+            ensure_ascii=True,
+            sort_keys=True,
+            separators=(',', ':')
+        )
+
+        if len(report.encode('ascii')) > LIMIT:
+            raise ValueError('Integrity report exceeded size limit.')
+
+        return {
+            'engine': 'integrity',
+            'returncode': 0,
+            'report': report,
+            'stderr': '',
+        }
+
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+
+def validate_audit_lock(lock):
+    """Accept only a private root-owned regular lock file."""
+    info = os.fstat(lock.fileno())
+
+    if (
+        not stat.S_ISREG(info.st_mode)
+        or info.st_uid != 0
+        or stat.S_IMODE(info.st_mode) != 0o600
+        or info.st_nlink != 1
+    ):
+        raise ValueError('Unsafe administrator audit lock.')
+
+
+def acquire_audit_lock(lock):
+    validate_audit_lock(lock)
+
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise ValueError(
+            'Another administrator audit is already running.'
+        ) from None
+
+
+def limit_audit_files():
+    # A single-use helper launches one engine. Bound writes before launch,
+    # including descendants, without ever lifting a tighter inherited limit.
+    cap = 2 * LIMIT
+    for inherited in resource.getrlimit(resource.RLIMIT_FSIZE):
+        if inherited != resource.RLIM_INFINITY:
+            cap = min(cap, inherited)
+    if cap <= LIMIT:
+        raise ValueError('System file size limit too low for reliable audit output.')
+    resource.setrlimit(resource.RLIMIT_FSIZE, (cap, cap))
+
+
+def run(engine):
+    os.umask(0o077)
+    os.chdir('/')
+    with open(
+        '/run/zerotamper-audit.lock',
+        'a',
+        opener=lambda p, f: os.open(
+            p, f | os.O_NOFOLLOW |
+            os.O_NONBLOCK | os.O_CLOEXEC,
+            0o600
+        )
+    ) as lock:
+        acquire_audit_lock(lock)
+
+        if engine == 'integrity':
+            return integrity_report()
+        with tempfile.TemporaryDirectory(prefix='zerotamper-audit-', dir='/run') as d:
+            work = Path(d)
+            args = commands(engine, work)
+            if cancelled(): raise ValueError('Audit cancelled.')
+            reference_before = (
+                aide_reference_state()
+                if engine == 'aide' else None
+            )
+
+            if engine == 'aide' and cancelled():
+                raise ValueError('Audit cancelled.')
+            limit_audit_files()
+            with open(work/'stdout','wb') as out, open(work/'stderr','wb') as err:
+                p = subprocess.Popen(args, cwd='/', env=ENV, stdin=subprocess.DEVNULL, stdout=out, stderr=err, start_new_session=True)
+                deadline = time.monotonic()+TIMEOUT
+                try:
+                    while p.poll() is None:
+                        if cancelled(): raise ValueError('Audit cancelled.')
+                        if time.monotonic() >= deadline: raise ValueError('Audit timed out.')
+                        time.sleep(.2)
+                finally:
+                    if p.poll() is None: terminate(p)
+            if cancelled(): raise ValueError('Audit cancelled.')
+            errors = read_bounded(work/'stderr')
+            allowed_codes = (
+                range(8) if engine == 'aide'
+                else range(256) if engine == 'chkrootkit'
+                else (0,)
+            )
+
+            if p.returncode not in allowed_codes:
+                raise ValueError(f'{engine} failed (exit {p.returncode}). '+errors[-2000:])
+            report = read_bounded(work/('report.dat' if engine=='lynis' else 'stdout'))
+            if not report.strip(): raise ValueError('No audit evidence produced.')
+            result = {
+                'engine': engine,
+                'returncode': p.returncode,
+                'report': report,
+                'stderr': errors[-4000:]
+            }
+
+            if engine == 'aide':
+                reference_after = aide_reference_state()
+
+                if reference_before != reference_after:
+                    raise ValueError(
+                        'AIDE reference changed during check. '
+                        'No audit evidence accepted.'
+                    )
+
+                if cancelled():
+                    raise ValueError('Audit cancelled.')
+
+                result['reference'] = {
+                    key: {
+                        'sha256': value['sha256'],
+                        'size': value['size']
+                    }
+                    for key, value in reference_before.items()
+                }
+
+            return result
+
+if __name__ == '__main__':
+    if os.geteuid()!=0 or len(sys.argv)!=2 or sys.argv[1] not in ('lynis','aide','chkrootkit','integrity'):
+        sys.exit('Requires administrator authorization and one supported engine.')
+    try:
+        result = run(sys.argv[1])
+        result['helper_version'] = HELPER_VERSION
+        print(json.dumps(result, ensure_ascii=True))
+    except Exception as exc: print(json.dumps({'error':str(exc)})); sys.exit(1)
