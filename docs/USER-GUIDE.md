@@ -1,12 +1,12 @@
 # ZeroTamper user guide
 
-**v0.9.0-rc15 · Private evaluation · Linux x86_64**
+**v0.9.0-rc16 · Private evaluation · Linux x86_64**
 
 ## What to install first
 
 Start with the desktop requirements below. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
 
-**Test coverage** — RC15 was tested on openSUSE Tumbleweed. Treat the Fedora, Debian, Ubuntu and Arch Linux instructions as experimental.
+**Test coverage** — the automated suite runs headlessly on Ubuntu, Debian, Fedora, Arch Linux and openSUSE Tumbleweed. Desktop and hardware support require separate testing.
 
 ### Required for setup
 
@@ -26,7 +26,7 @@ Use a graphical Linux x86_64 desktop with glibc 2.34 or newer, CPython 3.10–3.
 
 **System inventory** — mokutil checks Secure Boot. The app uses ss for sockets, systemctl for services, lsusb for USB devices and last for login history. NVIDIA GPU sampling can use nvidia-smi. Package checks use env, prlimit and the applicable package tools (rpm, dpkg or pacman).
 
-**Administrator audits** — skip these in RC15. Live Lynis, AIDE and chkrootkit checks require separate setup, a trusted helper and polkit authorization via pkexec. You can import existing Lynis or AIDE reports without the helper.
+**Administrator audits** — RC16 disables live checks even with an existing helper. After a scan, use Audit to import historical Lynis (.dat) and AIDE (.json) reports.
 
 > After installation, open Tools in the sidebar to see which utilities ZeroTamper can use. A missing tool can leave a check pending. An available tool can still lack data or permission.
 
@@ -36,7 +36,7 @@ Choose one distribution. Install Python first, then the optional tools for scann
 
 ### openSUSE Tumbleweed  /  zypper
 
-This is the desktop used for the RC15 checks. FreshClam comes with ClamAV.
+The primary desktop test platform is openSUSE Tumbleweed. FreshClam comes with ClamAV.
 
 ```bash
 sudo zypper install python3 python3-pip
@@ -45,7 +45,7 @@ sudo zypper install clamav age openssl mokutil
 
 ### Fedora  /  dnf
 
-RC15 package integrity checks on Fedora are pending even with rpm installed.
+RC16 package integrity checks on Fedora are pending even with rpm installed.
 
 ```bash
 sudo dnf install python3 python3-pip
@@ -83,7 +83,7 @@ ZeroTamper checks selected parts of a Linux device for changes and signs of malw
 
 ### Before you start
 
-Use a test account on a trusted desktop. RC15 is unsigned and uses Qt 6.12.1, which has a known font-loading issue. Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
+Use a test account on a trusted desktop. RC16 is unsigned and uses Qt 6.12.1, which has a known font-loading issue. Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
 
 ### 1. Check the download
 
@@ -91,7 +91,7 @@ From Downloads, run the command below. Compare all 64 characters with the digest
 
 ```bash
 cd ~/Downloads &&
-sha256sum ZeroTamper-v0.9.0-rc15.tar.gz
+sha256sum ZeroTamper-v0.9.0-rc16.tar.gz
 ```
 
 ### 2. Install in a fresh account
@@ -99,9 +99,9 @@ sha256sum ZeroTamper-v0.9.0-rc15.tar.gz
 Run these commands from Downloads as your ordinary user. If the extracted folder already exists, stop and check its contents before continuing. Never run install.sh or the app with sudo.
 
 ```bash
-test ! -e ZeroTamper-v0.9.0-rc15 &&
-tar -xzf ZeroTamper-v0.9.0-rc15.tar.gz &&
-cd ZeroTamper-v0.9.0-rc15 && bash install.sh
+test ! -e ZeroTamper-v0.9.0-rc16 &&
+tar -xzf ZeroTamper-v0.9.0-rc16.tar.gz &&
+cd ZeroTamper-v0.9.0-rc16 && bash install.sh
 ```
 
 If the app is already installed, skip installation. The installer refuses to overwrite an existing installation or shortcut. Check the version in the sidebar before testing.
@@ -154,7 +154,7 @@ A reported change, unusual setting or inspection limit deserves attention. For e
 
 ### Not checked
 
-There is no reliable verdict for this check. **Needs baseline** means a trusted comparison is missing. **Deep Scan only** means a broader scan is required. **Audit required** stays pending in this unprivileged evaluation. A partial check leaves some evidence unverified.
+A check without a verdict provides no assurance. **Needs baseline** requires a trusted comparison. **Deep Scan only** requires a broader scan. **Audit required** indicates that an external report can be imported. **Disabled** means the check cannot run in this build.
 
 ### No finding, no change or information
 
@@ -180,7 +180,7 @@ Open **Baseline → Load signed baseline**. Select the signed file and its trust
 
 Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
 
-RC15 keeps scan-only startup indexes in the report. Its new signed references preserve recorded failures and incomplete-coverage warnings. Keep older signed files intact. A missing entry can mean the app lost access to it.
+RC16 keeps scan-only startup indexes in the report. Its new signed references preserve recorded failures and incomplete-coverage warnings. Keep older signed files intact. A missing entry can mean the app lost access to it.
 
 ### Save and reopen a private report
 

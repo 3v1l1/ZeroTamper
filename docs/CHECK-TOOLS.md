@@ -16,7 +16,7 @@ Read the [requirements](USER-GUIDE.md#what-to-install-first) before installing a
 
 Use the block for your distribution in [the user guide](USER-GUIDE.md#install-packages-for-your-distribution). Only check your own system’s package manager.
 
-| Distribution | Check installed packages | Package integrity in RC15 |
+| Distribution | Check installed packages | Package integrity in RC16 |
 |---|---|---|
 | openSUSE Tumbleweed | `rpm -q clamav age openssl mokutil` | RPM |
 | Fedora | `rpm -q clamav clamav-freshclam age openssl mokutil` | Fedora profile pending |

@@ -10,7 +10,7 @@ class ReportTests(unittest.TestCase):
     def setUp(self):
         self.v = Mock()
         self.v.recipient.text.return_value = ''
-        self.v.owner.report = {'app_version':'0.9.0rc15','findings':[{'status':'INFO'}]}
+        self.v.owner.report = {'app_version':'0.9.0rc16','findings':[{'status':'INFO'}]}
         self.v.owner.report_directory.return_value = Path('/example')
         self.v.busy.return_value = False
         self.v.report_credentials.side_effect = lambda: ui.Vault.report_credentials(self.v)
@@ -226,7 +226,7 @@ class DesktopFlow(unittest.TestCase):
         owner = QWidget()
         owner.settings = Mock()
         owner.settings.value.return_value = 'Key'
-        owner.report = {'app_version':'0.9.0rc15','scan_mode':'Quick','findings':[]}
+        owner.report = {'app_version':'0.9.0rc16','scan_mode':'Quick','findings':[]}
         owner.vault = ui.Vault(owner)
         secret = secrets.token_urlsafe(24)
         steps = []

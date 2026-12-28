@@ -1,15 +1,15 @@
-# ZeroTamper — v0.9.0-rc15
+# ZeroTamper — v0.9.0-rc16
 
 **Linux device integrity monitoring, malware scanning and encrypted reporting.**
 
 ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entries, compares selected files against a signed baseline and runs on-demand ClamAV scans. The dashboard separates detections from checks that could not finish.
 
 > [!WARNING]
-> **Development build · RC15 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
+> **Development build · RC16 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
 
 ![Custom scan dashboard showing one ClamAV detection and 16 checks without a verdict](docs/images/scan-dashboard.webp)
 
-*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC15.*
+*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC16.*
 
 ## Start here
 
@@ -17,9 +17,9 @@ You can run a first scan without a baseline. If you are reviewing the source, se
 
 1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
-3. [Verify the RC15 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
+3. [Verify the RC16 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
 
-[PDF guide](docs/ZeroTamper-RC15-User-Guide-v3.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
+[RC15 PDF for reference](docs/ZeroTamper-RC15-User-Guide-v3.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
 
 The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
 
@@ -39,7 +39,7 @@ Choose **Export report → Encrypt report (.age)**, then **Passphrase** or **Pub
 
 The recipient field can suggest the public key currently in Vault. Verify it before confirming. Edits apply only to this export. Existing reports are preserved. Repeat exports suggest a numbered filename. Run a scan first if Vault has no current report.
 
-## Scan coverage in RC15
+## Scan coverage in RC16
 
 Deep Scan starts up to three ClamAV processes in sequence. It checks system configuration and binary directories first, temporary storage next, then the remaining targets. Each phase shares the remaining time equally with later phases. Unused time rolls forward. If one phase times out, the next can still run. A large directory can still delay other directories within its phase. The overall time and output limits remain in effect. Retry individual paths in Custom Scan.
 
@@ -47,7 +47,7 @@ Deep Scan starts up to three ClamAV processes in sequence. It checks system conf
 
 For an installer image, verify the publisher's signed checksum for the exact snapshot before comparing the digest under **Vault → Calculate / Verify SHA-256**. File identity and malware coverage are separate results. A checksum match cannot clear a scan limitation.
 
-New signed baselines use the RC9-compatible startup inventory shape. Scan-only gap lookup tables stay in the report. Entries, recorded observation failures and incomplete-coverage warnings remain in the reference. Previously signed files stay unchanged. RC15 accepts earlier supported signed references. A legacy snapshot without v2 startup evidence cannot establish a new startup comparison. Keep original references and public keys separate and verify their source.
+New signed baselines use the RC9-compatible startup inventory shape. Scan-only gap lookup tables stay in the report. Entries, recorded observation failures and incomplete-coverage warnings remain in the reference. Previously signed files stay unchanged. RC16 accepts earlier supported signed references. A legacy snapshot without v2 startup evidence cannot establish a new startup comparison. Keep original references and public keys separate and verify their source.
 
 ## Deep Scan timing and coverage
 
@@ -57,11 +57,11 @@ A completed ClamAV summary can include file errors. Review incomplete coverage e
 
 ## Security and dependencies
 
-See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt), a font-loading crash risk. Avoid untrusted fonts. Public builds require matching patched Qt 6.12.x, PySide6 and shiboken6 versions starting at 6.12.2, with reviewed wheel hashes. Run `bash verify-rc15.sh --release` before packaging. Local tests can pass while the release check is blocked. This guard does not patch Qt.
+See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt), a font-loading crash risk. Avoid untrusted fonts. Public builds require matching patched Qt 6.12.x, PySide6 and shiboken6 versions starting at 6.12.2, with reviewed wheel hashes. Run `bash verify-rc16.sh --release` before packaging. Local tests can pass while the release check is blocked. This guard does not patch Qt.
 
 ## Before running this candidate
 
-**Leave the administrator helper disabled for external testing.** Skip the helper installation and AIDE setup below. If a helper is already installed, do not authorize live audits from this build. The regular desktop installer runs without installing the helper.
+**RC16 disables live administrator audits.** The application will not launch a helper left by an older build. No helper installation is needed. This does not uninstall an existing helper.
 
 For a public release, obtain the named archive, SHA256SUMS, SHA256SUMS.sig and zerotamper-release.pub. Compare the public key PEM SHA-256 and archive SHA-256 with values obtained through an independently trusted channel. Verify the detached release signature with `openssl pkeyutl -verify -rawin -pubin -inkey zerotamper-release.pub -in SHA256SUMS -sigfile SHA256SUMS.sig`, then run `sha256sum --strict -c SHA256SUMS` and confirm the exact archive is listed and passes. Private test builds may lack this separate signature. If you cannot verify the archive, stop. A checksum beside the download can detect a damaged transfer but cannot establish who published it.
 
@@ -76,7 +76,7 @@ The pinned installer requires a Linux x86_64 desktop with glibc 2.34 or newer an
 - Native read-only Linux checks, startup and device inventories, signed baseline verification using OpenSSL Ed25519.
 - Quick, Deep and Custom ClamAV scanning (requires installed ClamAV and its signature databases).
 - Optional VirusTotal browser hash lookup after consent; no automatic file uploads.
-- Open **Audit** for Lynis, AIDE, rootkit screening and Protected Integrity. Live runs require administrator authorization. Imported Lynis and AIDE reports provide historical evidence.
+- Open **Audit** after a scan to import existing Lynis or AIDE reports. These are historical records. Rootkit screening and administrator protected integrity are disabled.
 - Check for cryptocurrency mining indicators using process, startup and network evidence alongside CPU and GPU activity.
 - age key/passphrase file and folder protection, encrypted reports and SHA-256 checking. Post-quantum recipient support depends on the installed age version.
 
@@ -90,7 +90,7 @@ A scan that finishes on Home opens the Dashboard. If you switch pages during the
 - **Partial check** — some evidence was inaccessible. A lack of matches leaves a gap.
 - **Needs baseline** — load a trusted reference. Only create one from a system you independently trust.
 - **Deep Scan only** — use Deep Scan to include package verification.
-- **Audit required** — leave this check pending during RC15 evaluation. A standard scan cannot complete a privileged check.
+- **Audit required** — use Audit to import a Lynis or AIDE report. **Disabled** checks cannot run in this build.
 
 A new device scan starts a new report. Export earlier results first if you need to keep them. Plain JSON may contain paths, account names and system identifiers. Review it before sharing or use encrypted export.
 
@@ -120,11 +120,11 @@ bash tests/test_installer_security.sh && bash tests/smoke_install.sh
 
 ## Release status
 
-The RC15 evaluation archive is unsigned. A repository snapshot and the tested archive have different contents. Only use the recorded digest for the exact archive named in the [release checklist](docs/RELEASE-CHECKLIST.md). See [release notes](RELEASE_NOTES.md) for earlier test results, known gaps and remaining release checks. Keep private keys, reports and baselines out of source packages.
+The RC16 evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](RELEASE_NOTES.md).
 
 ## Live administrator audits
 
-> **Maintainers only.** Skip this section during ordinary evaluation. Continue to [License](#license).
+> **Maintainer reference for helper-enabled builds only.** RC16 blocks live audits even with a matching helper. Skip these installation instructions and continue to [License](#license).
 
 The GUI remains unprivileged. Manual Lynis/AIDE imports still work. Live audits require a working desktop polkit agent, `pkexec`, system-installed tools, and the separate fixed-command helper. **The instructions below are for maintainers and authorized validation only.** Do not run the GUI with sudo. Live audits do not request passwordless access, repair files or update the AIDE reference. Third-party engines and their administrator-controlled configuration must be trusted; network isolation is not enforced. The helper uses a private temporary directory, a single-run lock, a ten-minute engine timeout and a cancellation pipe. The unprivileged client enforces a combined authorization and execution deadline of 12 minutes for external audit engines and 3 minutes for protected integrity collection. Cancellation closes the helper input pipe and uses bounded process cleanup. If termination cannot be confirmed, the application reports a warning and rejects incomplete evidence. Dismiss any remaining desktop authentication prompt manually.
 
@@ -266,7 +266,7 @@ of sender identity.
 
 ## Administrator-protected configuration integrity
 
-For authorized maintainer validation only, **Audit → Run Protected Integrity** requests administrator authorization. Skip this step during RC15 evaluation.
+RC16 disables Protected Integrity. Do not install the administrator helper for this candidate.
 
 - The desktop application remains unprivileged.
 - Authorization is handled by the system's Polkit mechanism.

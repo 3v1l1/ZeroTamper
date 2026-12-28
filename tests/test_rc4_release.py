@@ -139,7 +139,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertEqual(persistence.compare_persistence(data,{'persistence_v2':data})['status'],'NO CHANGE')
 
     def test_version(self):
-        self.assertEqual(__version__,'0.9.0rc15')
+        self.assertEqual(__version__,'0.9.0rc16')
         for name in ('README.md','RELEASE_NOTES.md'):
             self.assertIn(DISPLAY_VERSION,(Path(__file__).parents[1]/name).read_text().splitlines()[0])
 

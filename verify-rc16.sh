@@ -4,12 +4,12 @@ set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
 if (( EUID == 0 )); then echo "Run as your regular desktop user."; exit 1; fi
-log=$(mktemp "$HOME/ZeroTamper-rc15-tests.XXXXXXXX")
+log=$(mktemp "$HOME/ZeroTamper-rc16-tests.XXXXXXXX")
 echo "Full log saved at $log"
 export QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1
 unset PYTHONPATH PYTHONHOME
 py=""
-for p in "$PWD/.venv/bin/python" "${XDG_DATA_HOME:-$HOME/.local/share}/zerotamper/.venv/bin/python" "$HOME/Documents/ZeroTamper-post-RC3/.venv/bin/python" "$HOME/Documents/ZeroTamper-v0.9.0-rc2/ZeroTamper/.venv/bin/python" "$(command -v python3)"; do
+for p in "$PWD/.venv/bin/python" "${XDG_DATA_HOME:-$HOME/.local/share}/zerotamper/.venv/bin/python" "$(command -v python3)"; do
     if [[ -x "$p" ]] && "$p" -I -c 'import PySide6.QtWidgets,fcntl; assert hasattr(fcntl,"F_SEAL_WRITE")' >/dev/null 2>&1; then py=$p; break; fi
 done
 if [[ -z "$py" ]]; then
