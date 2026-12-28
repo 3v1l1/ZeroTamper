@@ -17,6 +17,7 @@ ADMIN = ROOT / "admin"
 SOURCE = ADMIN / "zerotamper-audit-helper"
 
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class ReleaseChecks(unittest.TestCase):
     def test_client_pin(self):
         self.assertEqual(hashlib.sha256(SOURCE.read_bytes()).hexdigest(), client.HELPER_SHA256)

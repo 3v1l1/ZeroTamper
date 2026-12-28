@@ -20,6 +20,7 @@ Window = next(
 )
 
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class IntegrityGuiTests(unittest.TestCase):
 
     def setUp(self):

@@ -10,6 +10,7 @@ loader=importlib.machinery.SourceFileLoader('audit_helper',str(Path(__file__).re
 spec=importlib.util.spec_from_loader(loader.name,loader)
 helper=importlib.util.module_from_spec(spec); loader.exec_module(helper)
 
+@patch("zerotamper.live_audit.LIVE_AUDITS_ENABLED", True)
 class LiveAuditTests(unittest.TestCase):
     def test_unknown_engine(self):
         with self.assertRaises(ValueError): run_audit('shell')

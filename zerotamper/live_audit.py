@@ -7,6 +7,9 @@ from zerotamper.trusted_exec import (
     trusted_path, trusted_popen,
 )
 
+# Build policy. A leftover installation must never enable privilege prompts.
+LIVE_AUDITS_ENABLED = False
+
 HELPER = '/usr/libexec/zerotamper/zerotamper-audit-helper'
 PKEXEC = '/usr/bin/pkexec'
 ENGINES = {'lynis':'Lynis security audit','aide':'AIDE file integrity','chkrootkit':'Rootkit screening','integrity':'Administrator protected integrity'}
@@ -31,6 +34,8 @@ def _matching_helper(path):
 
 
 def helper_ready():
+    if not LIVE_AUDITS_ENABLED:
+        return False
     try:
         for path in (Path(HELPER), *Path(HELPER).parents):
             st = path.lstat()
@@ -75,6 +80,8 @@ def finish_audit_process(process):
 
 def run_audit(engine, cancelled=lambda:False):
     if engine not in ENGINES: raise ValueError('Unknown audit engine.')
+    if not LIVE_AUDITS_ENABLED:
+        raise ValueError("Live administrator audits are disabled in this build.")
     if not helper_ready(): raise ValueError('Optional administrator audit helper or pkexec is missing or unsafe, or the installed helper does not match this release. See README.')
     if cancelled(): raise ValueError('Audit cancelled.')
     with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:

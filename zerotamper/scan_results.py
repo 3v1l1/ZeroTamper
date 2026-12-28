@@ -7,7 +7,7 @@ import stat
 from pathlib import Path
 
 from .malware import ScanCancelled
-from .scanner import command
+from .scanner import command, failed_check
 
 
 def persistence_inventory(home=None, roots=None, cancelled=lambda: False):
@@ -75,7 +75,13 @@ def extra_inventory(command_runner=None):
     for name,args,scope in [
         ('Connected USB devices',['lsusb'],'Currently attached USB devices only; no historical USB activity or threat verdict.'),
         ('Recent recorded logins',['last','-n','15','-w'],'Up to 15 records from available login history; missing or altered records and unrecorded access cannot be ruled out.')]:
-        code,out=command_runner(args)
+        try:
+            code, out = command_runner(args)
+        except ScanCancelled:
+            raise
+        except Exception as exc:
+            rows.append(failed_check(name, exc))
+            continue
         rows.append({'name':name,'status':'INFO' if code==0 and out else 'NOT CHECKED','detail':(out or 'No readable output.')[:16000]+'\n'+scope})
     return rows
 

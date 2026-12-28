@@ -286,19 +286,14 @@ def extract_private_folder(archive, workspace):
 
             path = workspace.joinpath(*parts)
 
+            # mkdir(parents=True) applies mode only to the last directory.
+            # Parents may be implicit or appear later in the archive.
+            current = workspace
+            for part in (parts if member.isdir() else parts[:-1]):
+                current = current / part
+                current.mkdir(mode=0o700, exist_ok=True)
             if member.isdir():
-                path.mkdir(
-                    mode=0o700,
-                    parents=True,
-                    exist_ok=True
-                )
                 continue
-
-            path.parent.mkdir(
-                mode=0o700,
-                parents=True,
-                exist_ok=True
-            )
 
             inp = tar.extractfile(member)
 

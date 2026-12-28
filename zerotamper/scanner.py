@@ -207,6 +207,38 @@ def privileged_accounts(path='/etc/passwd'):
     return finding(name, status, detail)
 
 
+def failed_check(name, exc):
+    # Exception text may include private file contents or command output.
+    return finding(name, 'NOT CHECKED',
+                   f'Check failed ({type(exc).__name__}). Coverage is incomplete.')
+
+
+def checked(name, operation, *args, **kwargs):
+    """Isolate a single collector without turning cancellation into a finding."""
+    from .malware import ScanCancelled
+    try:
+        return operation(*args, **kwargs)
+    except ScanCancelled:
+        raise
+    except Exception as exc:
+        return failed_check(name, exc)
+
+
+def _secure_boot():
+    code, out = command(['mokutil', '--sb-state'])
+    if code == 0 and 'SecureBoot enabled' in out:
+        return finding('Secure Boot', 'NO FINDING', out)
+    elif code == 0 and 'SecureBoot disabled' in out:
+        return finding('Secure Boot', 'REVIEW', out+'\nMay be intentional; not proof of compromise.')
+    else:
+        return finding('Secure Boot', 'NOT CHECKED', out or 'State unavailable.')
+
+
+def _sockets():
+    code, out = command(['ss', '-lntu'])
+    return finding('Listening network sockets', 'INFO' if code == 0 else 'NOT CHECKED', (out or 'No output.')+'\nInventory only; listening sockets are not necessarily malicious.')
+
+
 def scan(baseline=None, progress=lambda _: None, malware=False, *, cancelled=lambda: False):
     from . import __version__
     from .malware import ScanCancelled, observed_alerts
@@ -221,46 +253,50 @@ def scan(baseline=None, progress=lambda _: None, malware=False, *, cancelled=lam
             exc.alerts = observed_alerts(rows)
             raise
     progress('Collecting device snapshot…')
-    snap = snapshot()
-    rows.extend(compare(snap, baseline))
+    snapshot_failed = False
+    try:
+        snap = snapshot()
+        rows.extend(compare(snap, baseline))
+    except ScanCancelled:
+        raise
+    except Exception as exc:
+        snap = {}
+        snapshot_failed = True
+        rows.extend(failed_check(name, exc) for name in
+                    ('Device identity', 'Protected file integrity', 'Enabled services'))
     progress('Checking privileged accounts…')
-    rows.append(privileged_accounts())
+    rows.append(checked('Privileged local accounts', privileged_accounts))
     progress('Checking boot and network…')
-    code, out = command(['mokutil', '--sb-state'])
-    if code == 0 and 'SecureBoot enabled' in out:
-        rows.append(finding('Secure Boot', 'NO FINDING', out))
-    elif code == 0 and 'SecureBoot disabled' in out:
-        rows.append(finding('Secure Boot', 'REVIEW', out+'\nMay be intentional; not proof of compromise.'))
-    else:
-        rows.append(finding('Secure Boot', 'NOT CHECKED', out or 'State unavailable.'))
-    code, out = command(['ss', '-lntu'])
-    rows.append(finding('Listening network sockets', 'INFO' if code == 0 else 'NOT CHECKED', (out or 'No output.')+'\nInventory only; listening sockets are not necessarily malicious.'))
+    rows.append(checked('Secure Boot', _secure_boot))
+    rows.append(checked('Listening network sockets', _sockets))
     from .mining_assessment import Evidence, assessment
     context = Evidence()
     from .mining import mining_result
     progress('Checking for cryptocurrency mining indicators…')
-    processes = mining_result(context=context)
+    processes = checked('Cryptocurrency mining indicators', mining_result, context=context)
     rows.append(processes)
     from .mining_cpu import cpu_result
     progress('Sampling process CPU activity…')
-    cpu = cpu_result(context=context)
+    cpu = checked('Process CPU activity', cpu_result, context=context)
     rows.append(cpu)
     from .mining_gpu import gpu_result
     progress('Reading GPU activity…')
-    gpu = gpu_result(context=context)
+    gpu = checked('GPU activity', gpu_result, context=context)
     rows.append(gpu)
     from .mining_startup import startup_result
     progress('Checking startup entries for mining indicators…')
-    startup = startup_result(context=context)
+    startup = checked('Mining startup indicators', startup_result, context=context)
     rows.append(startup)
-    rows.insert(len(rows)-4, assessment(processes, cpu, gpu, startup, context))
+    rows.insert(len(rows)-4, checked('Mining assessment', assessment, processes, cpu, gpu, startup, context))
     progress('Checking malware engine…')
     if not malware:
         rows.append(finding('ClamAV malware scan', 'NOT CHECKED', 'Optional Downloads scan was not selected.'))
     else:
         # Keep the older direct scanner entry point on the same verdict path.
         from .malware import malware_targets, scan_clamav
-        targets, skipped = malware_targets('Custom', Path.home() / 'Downloads')
-        rows.append(scan_clamav(targets, cancelled, progress,
-                                timeout=600, skipped=skipped, mode="Custom"))
-    return {'app_version': __version__, 'scanned_at': datetime.now(timezone.utc).isoformat(), 'findings': rows, 'snapshot': snap, 'limitations': 'Unsigned baseline; running OS can falsify results. No full-device malware scan, rootkit detection or hardware attestation. Reports may contain local paths and network details.'}
+        def downloads_scan():
+            targets, skipped = malware_targets('Custom', Path.home() / 'Downloads')
+            return scan_clamav(targets, cancelled, progress,
+                               timeout=600, skipped=skipped, mode="Custom")
+        rows.append(checked('ClamAV malware scan', downloads_scan))
+    return {**({'snapshot_failed': True} if snapshot_failed else {}), 'app_version': __version__, 'scanned_at': datetime.now(timezone.utc).isoformat(), 'findings': rows, 'snapshot': snap, 'limitations': 'Unsigned baseline; running OS can falsify results. No full-device malware scan, rootkit detection or hardware attestation. Reports may contain local paths and network details.'}

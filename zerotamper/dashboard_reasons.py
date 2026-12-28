@@ -14,14 +14,12 @@ WORKER_DEFAULTS = {
     "Rootkit screening": "Run optional chkrootkit screening from Audit.",
     "Administrator protected integrity": "Optional administrator-authorized check. Run Protected Integrity from Audit.",
 }
-AUDIT_STEPS = {
-    "Lynis security audit": "Run the Lynis system audit or import a Lynis report.",
-    "AIDE file integrity": "Run AIDE against an initialized reference database or import an AIDE report.",
-    "Rootkit screening": "Run rootkit screening with chkrootkit.",
-    "Administrator protected integrity": "Run Protected Integrity with administrator authorization and a signed baseline.",
+PENDING = {
+    "Lynis security audit": "Open Audit to import a Lynis report.",
+    "AIDE file integrity": "Open Audit to import an AIDE JSON report.",
+    "Rootkit screening": "Live rootkit screening is disabled in this build.",
+    "Administrator protected integrity": "Live protected integrity checks are disabled in this build.",
 }
-PENDING = {name: "Audit required. Open Audit in the sidebar. " + step
-           for name, step in AUDIT_STEPS.items()}
 
 
 def prepare_audit_rows(rows):
