@@ -4,6 +4,13 @@ Live administrator checks are disabled in this build. Privileged features below 
 
 ## Scan coverage in this build
 
+Directory scans spend up to one quarter of the engine budget checking directory metadata before launching ClamAV. A blocked filesystem call can delay this check. The walk adds up to 256 Btrfs subvolumes, including snapshots, to their parent phases. Snapshots may repeat detections. The walker caps pending directories at 8,192. A cap, inaccessible directory, unknown filesystem boundary or path of 4,096 bytes or longer makes coverage incomplete. ClamAV uses an explicit directory depth limit of 4,096.
+
+Mount tables are snapshots. ZeroTamper compares the covering and nested mounts at the beginning and end of the scan. Changes that occur and revert between observations can go unnoticed. Files can also change during the scan. ClamAV skips symbolic links and cannot inspect password-protected archive contents without credentials.
+
+Startup checks cover selected locations. They do not inventory the current user's crontab through `crontab -l`, Fish conf.d scripts, user D-Bus services, Bash logout hooks or KDE autostart scripts. Static command matching cannot interpret every shell construct.
+
+
 Deep Scan starts up to three ClamAV processes in sequence. It checks system configuration and binary directories first, temporary storage next, then the remaining targets. Each phase shares the remaining time equally with later phases. Unused time rolls forward. If one phase times out, the next can still run. A large directory can still delay other directories within its phase. The overall time and output limits remain in effect. Retry individual paths in Custom Scan.
 
 **Review • not fully scanned** means an engine limit prevented complete inspection. Look under ClamAV details for up to five reported oversized names and, for directly selected files, the size observed before scanning when available. Names come from scanner output. Inspect original evidence privately before taking action. A file size limit alone does not establish an infection. Other errors can coexist with that limit. ClamAV 1.5.5 can report a size alert and an error for the same file, even when it scans zero bytes. A scan of multiple files may have unrelated errors.

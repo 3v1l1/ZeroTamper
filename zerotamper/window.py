@@ -138,9 +138,16 @@ def signing_block(report):
         return 'Device snapshot collection failed.'
     if report.get('startup_reference_failed'):
         return 'Startup evidence collection failed.'
+    if any(row.get('malware_check_failed') for row in report.get('findings', ())):
+        return 'The malware check failed.'
     if any(row.get('alert_evidence_failed') for row in report.get('findings', ())):
         return 'ClamAV alert evidence could not be verified.'
     return ''
+
+
+def signing_explanation(report):
+    reason = signing_block(report) if report else ''
+    return 'Baseline signing is blocked. ' + reason + ' Run a new scan.' if reason else ''
 
 
 class Window(QWidget):
@@ -458,6 +465,9 @@ class Window(QWidget):
         layout=QVBoxLayout(dialog); hero,h=panel('hero'); h.addWidget(label('TRUSTED DEVICE / ED25519','eyebrow')); h.addWidget(label('Baseline management','heading')); desc=label('Generate a separate signing key, sign a known-good snapshot, or verify an existing baseline.','muted'); desc.setWordWrap(True); h.addWidget(desc); layout.addWidget(hero)
         for title,action in [('Generate signing key pair',self.generate_baseline_keys),('Protect existing signing key',self.protect_existing_signing_key),('Load signed baseline',self.load_file),('Create signed baseline',self.save_baseline),('Clear selected baseline',self.clear_baseline)]:
             b=QPushButton(title); b.setEnabled(title!='Create signed baseline' or self.save.isEnabled()); b.clicked.connect(lambda checked=False, fn=action: (dialog.accept(),fn())); layout.addWidget(b)
+        reason=signing_explanation(self.report)
+        if reason:
+            blocked=label(reason,'muted'); blocked.setWordWrap(True); layout.addWidget(blocked)
         note=label('Keep the signing private key offline when not in use. Verify the public key fingerprint independently. Do not trust a public key supplied alongside a suspicious baseline.','muted'); note.setWordWrap(True); layout.addWidget(note); dialog.exec()
     def go_reports(self):
         self.go_home()
@@ -731,7 +741,8 @@ class Window(QWidget):
         if (getattr(self, 'engine_started', None) is not None and self.scan_timer.isActive()
                 and self.worker and self.worker.isRunning() and not self.cancel_requested):
             elapsed = int(time.monotonic() - self.engine_started)
-            self.status.setText(f'ClamAV • {elapsed//60:02d}:{elapsed%60:02d} elapsed • {self.worker.deep_minutes} min limit')
+            phase = getattr(self, "engine_phase", "ClamAV")
+            self.status.setText(f'{phase} • {elapsed//60:02d}:{elapsed%60:02d} elapsed • {self.worker.deep_minutes} min limit')
 
     def cancel_scan(self):
         if self.worker and self.worker.isRunning():
@@ -739,6 +750,8 @@ class Window(QWidget):
     def show_scan_stage(self,text):
         if self.scan_mode == 'Deep' and text.startswith('ClamAV • loading'):
             self.engine_started = time.monotonic()
+        if self.scan_mode == 'Deep' and text.startswith('ClamAV • phase '):
+            self.engine_phase = text
         if not self.cancel_requested: self.status.setText(text)
     def scan_cancelled(self):
         from datetime import datetime, timezone
@@ -796,6 +809,7 @@ class Window(QWidget):
         self.worker=Worker(self.baseline,target,self.scan_mode,self.baseline_fingerprint,self.baseline_rejected)
         self.worker.deep_minutes = self.saved_deep_minutes()
         self.engine_started = None
+        self.engine_phase = "ClamAV"
         self.worker.progress.connect(self.show_scan_stage); self.worker.result.connect(self.scan_result_ready); self.worker.cancelled.connect(self.scan_cancelled)
         self.worker.failure.connect(self.failed_scan); self.worker.finished.connect(self.enable_controls); self.worker.start()
     def enable_controls(self):
@@ -803,6 +817,7 @@ class Window(QWidget):
         for b in (self.scan_button,self.load,self.pick_file,self.pick_folder,*self.mode_buttons.values()): b.setEnabled(True)
         self.save.setEnabled(self.report is not None and not self.report.get('cancelled')
                              and not signing_block(self.report)); self.export.setEnabled(self.report is not None); self.refresh_workspace()
+        self.save.setToolTip(signing_explanation(self.report))
     def failed_scan(self, error):
         if self.cancel_requested: self.scan_cancelled(); return
         self.home_scan_phase='failed'; self.refresh_home_scan()

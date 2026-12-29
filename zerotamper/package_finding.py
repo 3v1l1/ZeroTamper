@@ -1,5 +1,8 @@
 """Package integrity findings for the application report."""
 
+import os
+import stat
+
 from .malware import ScanCancelled
 from .package_scan import scan_installed_packages
 
@@ -14,6 +17,34 @@ SCOPE = (
     "This is not a malware verdict or independent proof "
     "of package authenticity."
 )
+
+
+def _access_notes(report, cancelled):
+    """Bound checks to retained RPM digest gaps. Never open or change files."""
+    denied = checked = 0
+    for result in report["results"]:
+        for record in result.get("evidence", []):
+            if checked >= 512:
+                return denied
+            if "digest" not in record.get("unavailable", ()):
+                continue
+            path = record.get("path")
+            if not isinstance(path, str) or not path.startswith("/"):
+                continue
+            if cancelled():
+                raise ScanCancelled()
+            checked += 1
+            try:
+                if (stat.S_ISREG(os.lstat(path).st_mode)
+                        and not os.access(path, os.R_OK, follow_symlinks=False)):
+                    # A vanished file also returns False. Recheck before counting.
+                    if stat.S_ISREG(os.lstat(path).st_mode):
+                        denied += 1
+            except PermissionError:
+                denied += 1
+            except (OSError, ValueError, NotImplementedError):
+                continue
+    return denied
 
 
 def package_finding(report):
@@ -41,6 +72,8 @@ def package_finding(report):
         "",
         *(["UTILITY FINDINGS", *report["tool_findings"], ""]
           if report.get("tool_findings") else []),
+        *([f'Current user lacks read access for {report["unreadable_digest_records"]} '
+           'unverified digest record(s).'] if report.get("unreadable_digest_records") else []),
         "PACKAGE RESULTS",
     ]
 
@@ -153,6 +186,10 @@ def collect_package_finding(mode, cancelled=lambda: False):
         report = scan_installed_packages(
             cancelled=cancelled
         )
+        if report.get("engine") == "rpm" and report.get("unverifiable_records"):
+            denied = _access_notes(report, cancelled)
+            if denied:
+                report = dict(report, unreadable_digest_records=denied)
         return package_finding(report)
 
     except ScanCancelled:

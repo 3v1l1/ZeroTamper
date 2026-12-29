@@ -107,6 +107,13 @@ jobs:
             grep -F "test_${test} (test_protected_identities.PostQuantumIdentityTests.test_${test}) ... ok" "$log"
           done
 
+      - name: Verify real ClamAV directory coverage with a temporary marker database
+        if: matrix.age == 'ubuntu'
+        run: |
+          sudo apt-get install -y --no-install-recommends clamav
+          command -v clamscan
+          PYTHONPATH=tests .venv/bin/python -m unittest -v live_clamav_coverage.RealEngine
+
       - name: Test installer safeguards
         run: bash tests/test_installer_security.sh
 

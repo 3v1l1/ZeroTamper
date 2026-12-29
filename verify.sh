@@ -78,7 +78,7 @@ worker = Worker(None, None, 'Deep')
 worker.result.connect(reports.append)
 worker.failure.connect(lambda _: print('Deep worker failed'))
 worker.cancelled.connect(lambda: print('Deep worker cancelled'))
-worker.progress.connect(lambda stage: print(stage) if stage.startswith('Core • ') else None)
+worker.progress.connect(lambda stage: print(stage) if stage.startswith(('Core • ', 'ClamAV • phase ')) else None)
 # Run synchronously on this terminal, with no GUI or baseline.
 done = threading.Event()
 def heartbeat():
@@ -99,12 +99,20 @@ print('Deep worker completed', __version__, report['completed_at'])
 rows = report['findings']
 for item in rows:
     print(ascii(item['name']), ascii(item['status']), coverage_reason(item) or '')
+    if item["name"] == "Package integrity" and item.get("package_integrity"):
+        from zerotamper.dashboard_model import package_dashboard_view
+        view = package_dashboard_view(item)
+        if view:
+            print(view["summary"])
 engine, = [item for item in rows if item['name'] == 'ClamAV malware scan']
 metrics = engine.get('clamav_metrics', {})
 run = engine.get('clamav_run', {})
 print('ClamAV', clamav_explanation(engine) or engine['status'])
 print('Engine diagnostics', json.dumps(run, sort_keys=True))
-print('Scanned files', metrics.get('Scanned files'), 'engine-reported infected count',
+if not metrics:
+    print('Whole-scan counts unavailable. Check partial counts and retained alerts above.')
+else:
+    print('Scanned files', metrics.get('Scanned files'), 'engine-reported infected count',
       metrics.get('Infected files'), 'errors', metrics.get('Total errors'))
 if run.get('outcome') not in ('finished', 'finished_with_errors'):
     raise SystemExit('CHECK | ClamAV completion unconfirmed. Review locally before release.')

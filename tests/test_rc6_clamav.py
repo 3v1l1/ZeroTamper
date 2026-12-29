@@ -17,7 +17,7 @@ def scan(data, code=0, failure=None):
         return code, failure
     with (patch.object(m, '_capture_clamav', capture),
           patch('zerotamper.clamav_freshness.probe_database_freshness',return_value=('fresh','fresh')),
-          patch.object(m.Path, 'read_text',return_value='1 0 0:1 / / rw')):
+          patch.object(m.Path, 'read_text',return_value='1 0 0:1 / / rw - ext4 /dev/mock rw')):
         return m.scan_clamav([m.Path('/home/example')],lambda:False,lambda _:None,
             timeout=m.scan_seconds('Deep'),find_executable=lambda _: 'mock',
             trusted_popen=lambda *a,**kw:contextlib.nullcontext())

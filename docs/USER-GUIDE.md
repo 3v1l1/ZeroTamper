@@ -131,7 +131,9 @@ Choose a particular file or directory. This is useful for an older download, a s
 
 Use this for broader coverage and selected package checks. Under **Settings**, choose a ClamAV budget of 30, 60, 120 or 240 minutes. The default is 120 minutes. System and package checks take additional time.
 
-On a typical installation the engine works in three phases, starting with system configuration and binaries, then temporary storage, then remaining locations including your home directory. Unused time rolls forward. A large folder can still consume its phase.
+ClamAV checks system files, temporary folders and other locations in phases. Unused time rolls forward. A large folder can consume its phase.
+
+Directory scans include accessible Btrfs subvolumes and snapshots. Nested mounts are excluded. Changes during a scan can affect coverage.
 
 ### If you need to stop
 
@@ -189,7 +191,7 @@ This build blocks signing after cancellation, a detection, failed device or star
 
 Choose **Dashboard → Export report → Encrypt report (.age)**. Use **Passphrase** for yourself or **Public key** for a verified age recipient. Choose an unused filename outside the installation directory. The age tool must be installed.
 
-Use **Vault → Decrypt file** to recover the report to a new filename. The recovered JSON is readable plaintext. Keep it private. An encrypted snapshot from Vault does not replace a signed baseline.
+Use **Vault → Decrypt file** to recover the report to a new filename. Keep the recovered plaintext private. Folder restore uses private permissions (0700 for folders and 0600 for files) and drops executable bits. An encrypted snapshot from Vault does not replace a signed baseline.
 
 ### Share only what is needed
 

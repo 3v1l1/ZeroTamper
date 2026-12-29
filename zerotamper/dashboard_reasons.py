@@ -66,6 +66,13 @@ def coverage_reason(row):
         return "Partial check"
     if name == "Package integrity" and detail.startswith("Package integrity verification is included in Deep Scan only."):
         return "Deep Scan only"
+    if name == "Package integrity":
+        data = row.get("package_integrity")
+        if (isinstance(data, dict) and data.get("status") == "NOT CHECKED"
+                and data.get("complete") is False
+                and type(data.get("no_finding_packages")) is int
+                and data["no_finding_packages"] > 0):
+            return "Partial check"
     if name == "Administrator protected integrity" and detail == "No administrator-authorized inventory collected.":
         return "Audit required"
     if name in AUDITS and re.fullmatch(

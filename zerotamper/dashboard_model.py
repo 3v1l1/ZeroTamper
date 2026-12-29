@@ -186,6 +186,26 @@ def persistence_dashboard_view(row):
 
 
 
+def _dpkg_content_clean(data, selected):
+    """True only when dpkg's sole gap is the metadata it never verifies."""
+    results = data.get("results")
+    if (data.get("engine") != "dpkg" or data.get("limitations") != []
+            or not isinstance(results, list) or not results
+            or len(results) != len(selected) or data.get("attempted_packages") != len(selected)):
+        return False
+    for result in results:
+        if not isinstance(result, dict) or not isinstance(result.get("coverage"), dict):
+            return False
+        notes = result.get("limitations")
+        if (not isinstance(notes, list) or len(notes) != 2
+                or not str(notes[0]).startswith("No content differences reported. ")
+                or not str(notes[1]).startswith("Listed regular files without a checksum")
+                or result.get("modified_files") or result.get("missing_files")
+                or result.get("unverifiable_files")):
+            return False
+    return True
+
+
 def package_dashboard_view(row):
     """Present package evidence without inferring device trust."""
 
@@ -271,15 +291,28 @@ def package_dashboard_view(row):
     elif not attempted:
         summary = "Package verification was unavailable."
 
+    elif status == "NOT CHECKED" and _dpkg_content_clean(data, selected):
+        summary = (f'No content differences reported in {attempted} evaluated packages. '
+                   'Permissions, ownership and capabilities were not checked.')
+        if any(r["coverage"].get("missing_checksums") for r in data["results"]):
+            summary += ' Some files have no checksum to compare.'
+
+    elif status == "NOT CHECKED" and not data["no_finding_packages"]:
+        summary = "Package verification remains incomplete. No package returned a no-finding result."
+
     elif status == "NOT CHECKED":
         summary = (
-            "No differences reported in evaluated packages; "
-            "verification remains incomplete."
+            f'Partial check. {data["no_finding_packages"]} of {len(selected)} selected '
+            'packages returned no findings. Verification remains incomplete.'
         )
 
     else:
         summary = "No findings in the selected package verification scope."
 
+    denied = data.get("unreadable_digest_records")
+    if type(denied) is int and 0 < denied <= data["unverifiable_records"] and attempted:
+        summary += (f' Read access was unavailable for {denied} unverified '
+                    + ('digest record.' if denied == 1 else 'digest records.'))
     def recorded(key):
         return str(data[key]) if attempted else "Unknown"
 
@@ -348,10 +381,28 @@ def clamav_explanation(row):
         reason = 'One or more Deep Scan locations reached their time limit.'
     if run.get('timed_out_phases') and run.get('outcome') == 'timeout':
         reason = 'One or more Deep Scan phases reached their time limit.'
+    labels = run.get("timed_out_phase_labels")
+    if (isinstance(labels, list) and 0 < len(labels) <= 3
+            and all(isinstance(label, str) and re.fullmatch(
+                r"[1-3] of [1-3] · (System|Temporary files|Other locations)", label)
+                    for label in labels)):
+        reason = "Deep Scan reached the time limit in phase " + ", ".join(labels) + "."
     if run.get('unstarted_phases'):
         parts.append('Some scan phases never started.')
     if run.get('unstarted_locations'):
         parts.append('Some locations were never started.')
+    partial = run.get("partial_counts")
+    if (row.get("coverage_incomplete") and isinstance(partial, dict)
+            and isinstance(partial.get("phases"), list) and 1 <= len(partial["phases"]) <= 3
+            and all(type(partial.get(k)) is int and 0 <= partial[k] < 10**13
+                    for k in ("scanned_files", "infected_files", "reported_errors"))):
+        # Summaries omit unfinished phases, so never print a hit count beside an alert.
+        alerted = (row.get('status') == 'DETECTED' or run.get('signature_alert')
+                   or run.get('heuristic_alert') or run.get('phase_hit_count_positive'))
+        hits = '' if alerted else f'engine hits {partial["infected_files"]}, '
+        parts.append(f'Partial counts from {len(partial["phases"])} phase summaries only. '
+                     f'Files scanned {partial["scanned_files"]}, {hits}'
+                     f'reported errors {partial["reported_errors"]}. Full totals unavailable.')
     limits = run.get('limit_types')
     metrics = row.get('clamav_metrics')
     size_review = (
@@ -360,6 +411,10 @@ def clamav_explanation(row):
         and metrics.get('Infected files') == 0 and not run.get('heuristic_alert')
         and not run.get('signature_alert') and not run.get('malformed_output')
     )
+    if run.get("mounts_changed"):
+        parts.append("Mounts changed or could not be rechecked during the scan.")
+    if run.get("walk_incomplete"):
+        parts.append("Directory coverage could not be verified. See original evidence.")
     if reason and not size_review:
         parts.append(reason)
     if isinstance(limits, list) and limits:

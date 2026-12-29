@@ -18,7 +18,64 @@ MAX_LINE = 4096
 MAX_ROWS = 12
 EXEC = re.compile(rb"Exec(?:Start(?:Pre|Post)?|Reload|Stop(?:Post)?)\s*=\s*(.*)")
 SHELLS = {b"bash", b"sh", b"dash", b"zsh", b"ksh", b"fish"}
-WRAPPERS = {b"env", b"nohup", b"exec", b"nice", b"setsid", b"sudo", b"command", b"ionice"}
+# name: (options taking a value, options that mean nothing is launched, operands before the command)
+WRAPPERS = {
+    b"env": ((b"-u", b"--unset", b"-C", b"--chdir"), (), 0),
+    b"nohup": ((), (), 0),
+    b"setsid": ((), (), 0),
+    b"exec": ((b"-a",), (), 0),
+    b"nice": ((b"-n", b"--adjustment"), (), 0),
+    b"ionice": ((b"-c", b"--class", b"-n", b"--classdata"), (b"-p", b"--pid", b"-P", b"--pgid", b"-u", b"--uid"), 0),
+    b"sudo": ((b"-u", b"-g", b"-h", b"-p", b"-C", b"-D", b"-R", b"-T", b"-r", b"-t", b"-U", b"--user", b"--group",
+               b"--host", b"--prompt", b"--chdir", b"--chroot", b"--role", b"--type"),
+              (b"-l", b"--list", b"-e", b"--edit", b"-v", b"--validate", b"-V", b"--version", b"-K"), 0),
+    b"command": ((), (b"-v", b"-V"), 0),
+    b"timeout": ((b"-s", b"--signal", b"-k", b"--kill-after"), (), 1),
+}
+ASSIGNMENT = re.compile(rb"^[a-zA-Z_][a-zA-Z0-9_]*=")
+
+
+def _program_index(args):
+    """Index of the word a shell segment would launch, or None."""
+    j = 0
+    while j < len(args):
+        word = args[j]
+        if ASSIGNMENT.match(word) or word.startswith(b"-"):
+            j += 1
+            continue
+        spec = WRAPPERS.get(word.rsplit(b"/", 1)[-1].lower())
+        if spec is None:
+            return j
+        takes_value, lookup, operands = spec
+        j += 1
+        while j < len(args):
+            word = args[j]
+            if word == b"--":
+                j += 1
+                break
+            if ASSIGNMENT.match(word):
+                j += 1
+                continue
+            if not word.startswith(b"-") or word == b"-":
+                break
+            j += 1
+            if word.startswith(b"--"):
+                option, attached, _ = word.partition(b"=")
+                if option in lookup:
+                    return None
+                if option in takes_value and not attached:
+                    j += 1
+                continue
+            for position in range(1, len(word)):
+                option = b"-" + word[position:position + 1]
+                if option in lookup:
+                    return None
+                if option in takes_value:
+                    if position == len(word) - 1:
+                        j += 1
+                    break
+        j += operands
+    return None
 
 
 def command_evidence(line, depth=0):
@@ -38,20 +95,30 @@ def command_evidence(line, depth=0):
             continue
         args = tokens[start:i]
         start = i + 1
-        for j, word in enumerate(args):
-            name = word.rsplit(b"/",1)[-1].lower()
-            if name in WRAPPERS or re.match(rb"^[a-zA-Z_][a-zA-Z0-9_]*=",word) or word.startswith(b"-"):
-                continue
-            if name in MINERS:
-                return "miner command"
-            if name in SHELLS and len(args) > j+2 and re.fullmatch(rb"-[a-z]*c",args[j+1]):
-                result = command_evidence(args[j+2], depth+1)
-                if result:
-                    return result
-            if name not in (b"echo",b"printf",b"logger",b"grep",b"cat",b"test",b"man") and indicators(b"", b"", args[j:]):
-                return "Stratum URL with mining or account options"
-            break
+        j = _program_index(args)
+        if j is None:
+            continue
+        name = args[j].rsplit(b"/",1)[-1].lower()
+        if name in MINERS:
+            return "miner command"
+        if name in SHELLS and len(args) > j+2 and re.fullmatch(rb"-[a-z]*c",args[j+1]):
+            result = command_evidence(args[j+2], depth+1)
+            if result:
+                return result
+        if name not in (b"echo",b"printf",b"logger",b"grep",b"cat",b"test",b"man") and indicators(b"", b"", args[j:]):
+            return "Stratum URL with mining or account options"
     return None
+
+
+def _tokenizes(line):
+    lexer = shlex.shlex(line.decode("latin1"), posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    try:
+        for _ in lexer:
+            pass
+    except ValueError:
+        return False
+    return True
 
 
 def inspect_text(data, kind):
@@ -73,6 +140,14 @@ def inspect_text(data, kind):
             if not m:
                 continue
             line = m[1]
+        elif kind == "anacron":
+            if re.match(rb"^[A-Za-z_][A-Za-z_0-9]*\s*=",line):
+                continue
+            parts = line.split(None, 3)
+            if len(parts) <= 3:
+                skipped = True
+                continue
+            line = parts[3]
         elif kind in ("cron","usercron"):
             if re.match(rb"^[A-Za-z_][A-Za-z_0-9]*\s*=",line):
                 continue
@@ -91,18 +166,34 @@ def inspect_text(data, kind):
         reason = command_evidence(line)
         if reason:
             return (number, reason), skipped
+        if not _tokenizes(line):
+            skipped = True
     return None, skipped
 
 
 def locations(home):
     for base in (home/".config/systemd/user", home/".local/share/systemd/user",
                  Path("/etc/systemd/system"), Path("/etc/systemd/user"),
-                 Path("/usr/local/lib/systemd/system"), Path("/usr/local/lib/systemd/user")):
+                 Path("/usr/local/lib/systemd/system"), Path("/usr/local/lib/systemd/user"),
+                 home/".config/systemd/user.control", Path("/etc/systemd/system.control"),
+                 Path("/etc/systemd/user.control")):
         yield base,"unit",None
     for base in (home/".config/autostart",Path("/etc/xdg/autostart")):
         yield base,"desktop",None
-    for name in (".bashrc",".profile",".bash_profile",".zshrc",".zprofile",".zshenv",".xinitrc"):
+    for name in (".bashrc",".profile",".bash_profile",".zshrc",".zprofile",".zshenv",".xinitrc",
+                 ".bash_login",".zlogin",".xprofile",".xsession"):
         yield home,"shell",name
+    yield home/".config/fish","shell","config.fish"
+    yield home/".ssh","shell","rc"
+    yield home/".config/plasma-workspace/env","shell",None
+    for name in ("bash.bashrc","bashrc","zshenv"):
+        yield Path("/etc"),"shell",name
+    for name in ("zshenv","zshrc"):
+        yield Path("/etc/zsh"),"shell",name
+    yield Path("/etc/rc.d"),"shell","rc.local"
+    yield Path("/etc"),"anacron","anacrontab"
+    for root in ("/etc/init.d","/etc/X11/Xsession.d"):
+        yield Path(root),"shell",None
     yield Path("/etc"),"cron","crontab"
     yield Path("/etc"),"shell","rc.local"
     yield Path("/etc"),"shell","profile"
@@ -300,5 +391,5 @@ def startup_result(sources=None, *, budget=2.0, context=None):
     if hits:
         lines.append("Check authorization and whether the entry is enabled. A saved command does not prove execution.")
     lines.append("Selected systemd services and drop-ins, cron entries, desktop autostart and shell files. "
-                 "Static patterns only. Only direct root-owned service links within trusted unit trees are inspected. Indirect launches, encoded commands and other users' home directories can be missed.")
+                 "Static patterns only. Your personal crontab (crontab -l) is read only if its spool file is accessible. Only direct root-owned service links within trusted unit trees are inspected. Indirect launches, encoded commands and other users' home directories can be missed.")
     return dict(name=NAME,status=status,detail="\n".join(lines))

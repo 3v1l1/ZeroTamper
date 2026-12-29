@@ -29,7 +29,7 @@ class ReleaseChecks(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def scan(self, output=SUMMARY, notes=(), mount='1 0 0:1 / / rw', code=0):
+    def scan(self, output=SUMMARY, notes=(), mount='1 0 0:1 / / rw - ext4 /dev/mock rw', code=0):
         def capture(child, stream, cancel, timeout):
             stream.write(output)
             return code, None
@@ -64,7 +64,7 @@ class ReleaseChecks(unittest.TestCase):
         self.assertTrue(self.scan(notes=self.quick()[1])['coverage_incomplete'])
 
     def test_mount(self):
-        for mt in ('',f'1 0 1:2 / {self.home}/efi rw'):
+        for mt in ('',f'1 0 1:2 / {self.home}/efi rw - vfat /dev/mock rw'):
             result=self.scan(mount=mt)
             self.assertTrue(result['coverage_incomplete'])
             self.assertEqual(result['status'],'NOT CHECKED')
