@@ -141,8 +141,15 @@ class ReleaseChecks(unittest.TestCase):
     def test_version(self):
         self.assertRegex(__version__, r'^\d+\.\d+\.\d+(rc\d+)?$')
         self.assertEqual(DISPLAY_VERSION, 'v' + __version__.replace('rc', '-rc'))
-        for name in ('README.md','RELEASE_NOTES.md'):
-            self.assertIn(DISPLAY_VERSION,(Path(__file__).parents[1]/name).read_text().splitlines()[0])
+
+    def test_public_documentation(self):
+        root = Path(__file__).parents[1]
+        for name, title in [('README.md', '# ZeroTamper'), ('CHANGELOG.md', '# Changelog')]:
+            content = (root / name).read_text()
+            self.assertEqual(content.splitlines()[0], title)
+            self.assertNotRegex(content, r'(?i)rc[0-9]+')
+        self.assertIn('## Unreleased', (root / 'CHANGELOG.md').read_text())
+        self.assertTrue((root / 'docs/ZeroTamper-User-Guide.pdf').is_file())
 
     def test_deep_directories(self):
         for d in ('usr/libexec','usr/etc'):

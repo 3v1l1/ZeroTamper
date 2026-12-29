@@ -1,12 +1,12 @@
 # ZeroTamper user guide
 
-**v0.9.0-rc17 · Local evaluation only · Linux x86_64**
+**Development build · Local evaluation only · Linux x86_64**
 
-[Download the RC17 PDF](ZeroTamper-RC17-User-Guide.pdf)
+[Download the PDF](ZeroTamper-User-Guide.pdf)
 
 ## What to install first
 
-Use RC17 on a trusted test desktop. Public beta is blocked while this build uses Qt 6.12.1. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
+Use this build on a trusted test desktop. Public beta is blocked while this build uses Qt 6.12.1. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
 
 **Test coverage** — the automated suite runs headlessly on Ubuntu, Debian, Fedora, Arch Linux and openSUSE Tumbleweed. Desktop and hardware support require separate testing.
 
@@ -28,7 +28,7 @@ Use a graphical Linux x86_64 desktop with glibc 2.34 or newer, CPython 3.10–3.
 
 **System inventory** — mokutil checks Secure Boot. The app uses ss for sockets, systemctl for services, lsusb for USB devices and last for login history. NVIDIA GPU sampling can use nvidia-smi. Package checks use env, prlimit and the applicable package tools (rpm, dpkg or pacman).
 
-**Administrator audits** — RC17 disables live checks even with an existing helper. After a scan, use Audit to import historical Lynis (.dat) and AIDE (.json) reports.
+**Administrator audits** — This build disables live checks even with an existing helper. After a scan, use Audit to import historical Lynis (.dat) and AIDE (.json) reports.
 
 > After installation, open Tools in the sidebar to see which utilities ZeroTamper can use. A missing tool can leave a check pending. An available tool can still lack data or permission.
 
@@ -47,7 +47,7 @@ sudo zypper install clamav age openssl mokutil
 
 ### Fedora  /  dnf
 
-RC17 package integrity checks on Fedora are pending even with rpm installed.
+Package integrity checks on Fedora are pending even with rpm installed.
 
 ```bash
 sudo dnf install python3 python3-pip
@@ -85,7 +85,7 @@ ZeroTamper checks selected parts of a Linux device for changes and signs of malw
 
 ### Before you start
 
-Use a test account on a trusted desktop. The RC17 evaluation archive is unsigned. Qt 6.12.1 has a known font-loading issue (CVE-2026-124650). Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
+Use a test account on a trusted desktop. The evaluation archive is unsigned. Qt 6.12.1 has a known font-loading issue (CVE-2026-124650). Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
 
 ### 1. Check the download
 
@@ -93,20 +93,21 @@ Use the maintainer’s evaluation archive. GitHub’s automatic source downloads
 
 ```bash
 cd ~/Downloads &&
-sha256sum ZeroTamper-v0.9.0-rc17.tar.gz
+printf "Archive filename: " && read -r archive &&
+sha256sum -- "$archive"
 ```
 
 ### 2. Install in a fresh account
 
-Run these commands from Downloads as your ordinary user. If the extracted folder already exists, stop and check its contents before continuing. Never run install.sh or the app with sudo.
+After verifying the digest, continue in the same terminal as your ordinary user. Never run install.sh or the app with sudo.
 
 ```bash
-test ! -e ZeroTamper-v0.9.0-rc17 &&
-tar -xzf ZeroTamper-v0.9.0-rc17.tar.gz &&
-cd ZeroTamper-v0.9.0-rc17 && bash install.sh
+work=$(mktemp -d "$HOME/ZeroTamper-source.XXXXXXXX") &&
+tar -xzf "$archive" -C "$work" &&
+cd "$work"/ZeroTamper-*/ && bash install.sh
 ```
 
-If ZeroTamper is installed, check the sidebar for v0.9.0-rc17. Skip installation if it matches. For an older version, use a separate test account. The installer preserves existing installations and shortcuts.
+If ZeroTamper is installed, compare the sidebar version with the archive version. Skip installation if it matches. For an older version, use a separate test account. The installer preserves existing installations and shortcuts.
 
 ### 3. Run and review
 
@@ -182,7 +183,7 @@ Open **Baseline → Load signed baseline**. Select the signed file and its trust
 
 Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
 
-RC17 blocks signing after cancellation, a detection, failed device or startup collection, or unreadable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
+This build blocks signing after cancellation, a detection, failed device or startup collection, or unreadable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
 
 ### Save and reopen a private report
 

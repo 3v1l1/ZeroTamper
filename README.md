@@ -1,25 +1,25 @@
-# ZeroTamper — v0.9.0-rc17
+# ZeroTamper
 
 **Linux device integrity monitoring, malware scanning and encrypted reporting.**
 
 ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entries, compares selected files against a signed baseline and runs on-demand ClamAV scans. The dashboard separates detections from checks that could not finish.
 
 > [!WARNING]
-> **Development build · RC17 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
+> **Development build · Local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
 
 ![Custom scan dashboard showing one ClamAV detection and 16 checks without a verdict](docs/images/scan-dashboard.webp)
 
-*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC17.*
+*Test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from the current interface.*
 
 ## Start here
 
-You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [known limitations](RELEASE_NOTES.md).
+You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [known limitations](CHANGELOG.md).
 
 1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
-3. [Verify the RC17 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
+3. [Verify the evaluation archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
 
-[RC17 user guide (PDF)](docs/ZeroTamper-RC17-User-Guide.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
+[User guide (PDF)](docs/ZeroTamper-User-Guide.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
 
 The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
 
@@ -37,7 +37,7 @@ The desktop application lives in a user-writable directory. Software running as 
 
 ## Export an encrypted report
 
-![RC7 report encryption dialog with Public key, Cancel and Passphrase choices](docs/images/encrypted-export.webp)
+![Report encryption dialog with Public key, Cancel and Passphrase choices](docs/images/encrypted-export.webp)
 
 Choose **Export report → Encrypt report (.age)**, then **Passphrase** or **Public key**. Confirm a new passphrase or paste a verified age recipient public key. Choose a new destination. The report is encrypted from memory. Keep the passphrase or the corresponding private identity safe. Cancelling ends this export. Your Vault defaults stay unchanged.
 
@@ -47,9 +47,9 @@ The recipient field can suggest the public key currently in Vault. Verify it bef
 
 See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt), a font-loading crash risk. Avoid untrusted fonts. Public builds require matching patched Qt 6.12.x, PySide6 and shiboken6 versions starting at 6.12.2, with reviewed wheel hashes. Run `bash verify.sh --release` before packaging. Local tests can pass while the release check is blocked. This guard does not patch Qt.
 
-## Before running this candidate
+## Before running this build
 
-**RC17 disables live administrator audits.** The application will not launch a helper left by an older build. No helper installation is needed. This does not uninstall an existing helper.
+**This build disables live administrator audits.** The application will not launch a helper left by an older build. No helper installation is needed. This does not uninstall an existing helper.
 
 For a public release, obtain the named archive, SHA256SUMS, SHA256SUMS.sig and zerotamper-release.pub. Compare the public key PEM SHA-256 and archive SHA-256 with values obtained through an independently trusted channel. Verify the detached release signature with `openssl pkeyutl -verify -rawin -pubin -inkey zerotamper-release.pub -in SHA256SUMS -sigfile SHA256SUMS.sig`, then run `sha256sum --strict -c SHA256SUMS` and confirm the exact archive is listed and passes. Private test builds may lack this separate signature. If you cannot verify the archive, stop. A checksum beside the download can detect a damaged transfer but cannot establish who published it.
 
@@ -81,7 +81,7 @@ For linting, install `requirements-dev.txt` with `--require-hashes --only-binary
 
 ## Release status
 
-The RC17 evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](RELEASE_NOTES.md).
+The evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](CHANGELOG.md).
 
 ## License
 
