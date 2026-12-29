@@ -1,6 +1,6 @@
 # ZeroTamper user guide
 
-**v0.9.0-rc16 · Private evaluation · Linux x86_64**
+**v0.9.0-rc17 · Private evaluation · Linux x86_64**
 
 ## What to install first
 
@@ -26,7 +26,7 @@ Use a graphical Linux x86_64 desktop with glibc 2.34 or newer, CPython 3.10–3.
 
 **System inventory** — mokutil checks Secure Boot. The app uses ss for sockets, systemctl for services, lsusb for USB devices and last for login history. NVIDIA GPU sampling can use nvidia-smi. Package checks use env, prlimit and the applicable package tools (rpm, dpkg or pacman).
 
-**Administrator audits** — RC16 disables live checks even with an existing helper. After a scan, use Audit to import historical Lynis (.dat) and AIDE (.json) reports.
+**Administrator audits** — RC17 disables live checks even with an existing helper. After a scan, use Audit to import historical Lynis (.dat) and AIDE (.json) reports.
 
 > After installation, open Tools in the sidebar to see which utilities ZeroTamper can use. A missing tool can leave a check pending. An available tool can still lack data or permission.
 
@@ -45,7 +45,7 @@ sudo zypper install clamav age openssl mokutil
 
 ### Fedora  /  dnf
 
-RC16 package integrity checks on Fedora are pending even with rpm installed.
+RC17 package integrity checks on Fedora are pending even with rpm installed.
 
 ```bash
 sudo dnf install python3 python3-pip
@@ -83,7 +83,7 @@ ZeroTamper checks selected parts of a Linux device for changes and signs of malw
 
 ### Before you start
 
-Use a test account on a trusted desktop. RC16 is unsigned and uses Qt 6.12.1, which has a known font-loading issue. Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
+Use a test account on a trusted desktop. RC17 is unsigned and uses Qt 6.12.1, which has a known font-loading issue. Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
 
 ### 1. Check the download
 
@@ -91,7 +91,7 @@ From Downloads, run the command below. Compare all 64 characters with the digest
 
 ```bash
 cd ~/Downloads &&
-sha256sum ZeroTamper-v0.9.0-rc16.tar.gz
+sha256sum ZeroTamper-v0.9.0-rc17.tar.gz
 ```
 
 ### 2. Install in a fresh account
@@ -99,9 +99,9 @@ sha256sum ZeroTamper-v0.9.0-rc16.tar.gz
 Run these commands from Downloads as your ordinary user. If the extracted folder already exists, stop and check its contents before continuing. Never run install.sh or the app with sudo.
 
 ```bash
-test ! -e ZeroTamper-v0.9.0-rc16 &&
-tar -xzf ZeroTamper-v0.9.0-rc16.tar.gz &&
-cd ZeroTamper-v0.9.0-rc16 && bash install.sh
+test ! -e ZeroTamper-v0.9.0-rc17 &&
+tar -xzf ZeroTamper-v0.9.0-rc17.tar.gz &&
+cd ZeroTamper-v0.9.0-rc17 && bash install.sh
 ```
 
 If the app is already installed, skip installation. The installer refuses to overwrite an existing installation or shortcut. Check the version in the sidebar before testing.
@@ -180,7 +180,7 @@ Open **Baseline → Load signed baseline**. Select the signed file and its trust
 
 Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
 
-RC16 keeps scan-only startup indexes in the report. Its new signed references preserve recorded failures and incomplete-coverage warnings. Keep older signed files intact. A missing entry can mean the app lost access to it.
+RC17 keeps scan-only startup indexes in the report. Its new signed references preserve recorded failures and incomplete-coverage warnings. Keep older signed files intact. A missing entry can mean the app lost access to it.
 
 ### Save and reopen a private report
 

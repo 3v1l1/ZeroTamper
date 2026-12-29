@@ -30,7 +30,8 @@ class ReleaseChecks(unittest.TestCase):
 
     def test_installation_pin(self):
         digest = hashlib.sha256((ADMIN / "HELPER-SHA256SUMS").read_bytes()).hexdigest()
-        readme = (ROOT / "README.md").read_text()
+        self.assertIn("docs/HELPER-REFERENCE.md", (ROOT / "README.md").read_text())
+        readme = (ROOT / "docs" / "HELPER-REFERENCE.md").read_text()
         self.assertIn(digest, readme)
         self.assertIn("openssl pkeyutl -verify", readme)
         self.assertNotIn("0755 admin/zerotamper-audit-helper", readme)

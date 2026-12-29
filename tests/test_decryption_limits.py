@@ -2,6 +2,7 @@ import resource
 import subprocess
 import tempfile
 import unittest
+from age_support import require_age
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,12 +22,16 @@ class DecryptionLimitTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
 
         self.root = Path(temp.name)
-        self.age = app.age_command("age")
         self.payload = b"ZeroTamper test data\n" * 512
 
         self.before = resource.getrlimit(
             resource.RLIMIT_FSIZE
         )
+
+    @property
+    def age(self):
+        require_age("age")
+        return app.age_command("age")
 
     def check_cleanup(self, output):
         self.assertFalse(output.exists())
@@ -89,6 +94,7 @@ class DecryptionLimitTests(unittest.TestCase):
 
     def create_identity(self):
         identity = self.root / "identity.txt"
+        require_age("age-keygen")
         keygen = app.age_command("age-keygen")
 
         app.trusted_run(
@@ -220,7 +226,7 @@ class DecryptionLimitTests(unittest.TestCase):
                 ValueError, "Insufficient disk space"
             ):
                 app.restore_folder(
-                    [self.age, "-d"],
+                    ["/unused", "-d"],
                     target,
                     source=self.root / "unused.age"
                 )

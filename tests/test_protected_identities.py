@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from age_support import require_age
 from pathlib import Path
 
 from zerotamper.__main__ import (
@@ -30,6 +31,7 @@ class IdentityCases:
 
     @classmethod
     def setUpClass(cls):
+        require_age("age", "age-keygen")
         temp = tempfile.TemporaryDirectory(
             prefix="zt-protected-identity-"
         )
@@ -136,6 +138,19 @@ class IdentityCases:
 class ProtectedIdentityTests(IdentityCases, unittest.TestCase):
     kind = "classic"
 
+
+
+class IdentityValidation(unittest.TestCase):
+    password = IdentityCases.password
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        self.path = self.work / "fixture.age"
+        self.path.write_bytes(b"age-encryption.org/v1\n")
+        self.path.chmod(0o600)
+
     def test_short_password_rejected(self):
         target = self.work / "short.age"
 
@@ -195,6 +210,7 @@ class PostQuantumIdentityTests(IdentityCases, unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        require_age("age", "age-keygen")
         cls.supported = pq_available()
         if cls.supported:
             super().setUpClass()

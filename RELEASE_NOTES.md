@@ -1,13 +1,23 @@
-# ZeroTamper v0.9.0-rc16
+# ZeroTamper v0.9.0-rc17
 
 **Release candidate for local evaluation**
 
-## RC16 local candidate
+## RC17 local candidate
+
+- Failed startup collection blocks baseline signing, including first-time signing. A missing comparison baseline alone does not prevent collecting a new reference.
+- Preserve readable ClamAV alerts across capture, summary and Deep phase errors. If alert evidence cannot be evaluated, signing is blocked. Keep cancellation separate.
+- Restore private folders and files under restrictive umasks without changing the desktop process's umask.
+- Use `bash verify.sh` for local tests. The Qt startup exception is pinned independently from the application version. `bash verify.sh --release` remains blocked on Qt 6.12.1.
+- CI checks basic Python correctness, tests with age absent and still requires age in all existing jobs. Keep the two runtime pins separate from development tools.
+
+This unsigned build is for local evaluation only. Live administrator audits remain disabled.
+
+## RC16 history
 
 - A failed collector now produces a Not checked result. Independent checks continue. Cancellation remains separate, and a failed device snapshot cannot be signed as a baseline.
 - Live administrator audits are disabled in the interface and execution path. Existing Lynis and AIDE reports can still be imported after a scan.
 - Folder restore creates private directories (0700), including parents omitted from the archive or listed after their children. Files remain private (0600).
-- Ten regression tests cover these changes. Run `bash verify-rc16.sh` as an ordinary user. Use `--quick` to include a live local ClamAV scan.
+- Ten regression tests cover these changes. Run `bash verify.sh` as an ordinary user. Use `--quick` to include a live local ClamAV scan.
 - This unsigned candidate retains the Qt 6.12.1 pins and the ClamAV freshness policy. Public release remains blocked. The helper payload and its separate manifest are unchanged.
 
 ## RC15 history
@@ -28,7 +38,7 @@
 - Flag missing startup entries for review if the 256 KiB coverage index fills. The warning does not assert deletion. Older versions may reject baselines with the new exhaustion marker.
 - Split the Deep Scan engine budget among top-level locations. A local timeout no longer ends the whole job while time remains. Each location starts a separate scanner process and reloads signatures. Per-location exit codes replace a single exit code on multi-location Deep Scans. Aggregate totals are withheld after interruptions.
 - Use the same incomplete alert label in the list and detail title. ClamAV limits, Quick and Custom scheduling, and helper payloads are unchanged.
-- Unsigned local test build. Run `bash verify-rc16.sh --quick` with approved dependencies.
+- Unsigned local test build. Run `bash verify.sh --quick` with approved dependencies.
 
 ## RC12 history
 
@@ -38,7 +48,7 @@
 ## RC11 history
 
 - Explain oversized files first for completed scans with errors and a file size alert. Keep the scanner error count, original output and any detections. A summary alone cannot link errors to specific files.
-- No changes to engine limits, target selection or privileges. Unsigned local test build. Run `bash verify-rc16.sh --quick`.
+- No changes to engine limits, target selection or privileges. Unsigned local test build. Run `bash verify.sh --quick`.
 
 ## RC10 history
 
@@ -46,7 +56,7 @@
 - Prioritize eligible temporary directories while preserving target validation and the existing engine limits.
 - Show oversized file examples separately from anonymous counts. Additional engine errors may have unrelated causes.
 - Preserve scoped startup gaps within a 256 KiB path budget after note truncation. Older snapshots remain readable. The new optional overflow_gaps field can prevent older clients from reading a new baseline.
-- No change to app privileges, Qt dependency pins or archive inspection. This candidate is unsigned. Run `bash verify-rc16.sh --quick` for regression tests and a live Quick Scan scope check.
+- No change to app privileges, Qt dependency pins or archive inspection. This candidate is unsigned. Run `bash verify.sh --quick` for regression tests and a live Quick Scan scope check.
 
 ## RC9 history
 
@@ -54,7 +64,7 @@
 - New snapshots with overflow failures include an optional validated path list. Older releases can reject those snapshots. Keep original signed references unchanged.
 - ClamAV results show counts by limit category, diagnostic line counts and scope gaps. Diagnostic lines can refer to the same file. Engine limits can still omit archive members silently. The default time limits remain in effect.
 - The desktop identifier is set before Qt initialization. Confirmation on a live GNOME session is pending.
-- Run `bash verify-rc16.sh --quick` to run tests and a local ClamAV check of Quick Scan targets. Only the summary block is intended for sharing. No live privileged audit is requested.
+- Run `bash verify.sh --quick` to run tests and a local ClamAV check of Quick Scan targets. Only the summary block is intended for sharing. No live privileged audit is requested.
 - This build has no release signature. The RC8 validation and RC7 signature apply only to their original archives.
 
 ## RC8 changes
@@ -83,7 +93,7 @@ RC5 addresses the two comparison issues from the RC4 review. RC4 test results do
 - Startup inventory requests review when a verified path becomes a special file, a configured file becomes a directory, or access to a watched folder is lost. Resource limits alone remain coverage gaps. Truncated notes can still limit attribution.
 - Protected integrity requests review when a previously hashed child disappears from a partial or unavailable listing. It records lost verification without claiming deletion. This change is in the client only.
 
-Run `bash verify-rc16.sh` with the approved dependency wheelhouse. On a test machine, `bash verify-rc16.sh --deep` also runs the real Deep worker as your current user after successful automated checks. This reads selected home and system files, can take over two hours, and does not launch the privileged helper. Check the engine summary even when the worker finishes. A coverage gap is not a clean verdict.
+Run `bash verify.sh` with the approved dependency wheelhouse. On a test machine, `bash verify.sh --deep` also runs the real Deep worker as your current user after successful automated checks. This reads selected home and system files, can take over two hours, and does not launch the privileged helper. Check the engine summary even when the worker finishes. A coverage gap is not a clean verdict.
 
  The signed helper remains at version `0.9.0-rc2.2`. Its version is independent of the application version.
 
@@ -106,7 +116,7 @@ Before lifting this restriction, publish the final archive digest, helper versio
 
 RC3 on the user's Tumbleweed VM ran 1,236 tests with 1,231 passes and five Debian-specific skips. The RC3 archive digest was not independently established. Those results do not certify this build.
 
-Use bash verify-rc16.sh from the extracted candidate as a regular user. It runs the packaged suite headlessly and does not install the helper. If a trusted wheelhouse is configured it also runs both isolated installer checks. Verify actual GUI operation, cancellation, ClamAV, age, RPM and optional audit engines on a clean system before publication.
+Use bash verify.sh from the extracted candidate as a regular user. It runs the packaged suite headlessly and does not install the helper. If a trusted wheelhouse is configured it also runs both isolated installer checks. Verify actual GUI operation, cancellation, ClamAV, age, RPM and optional audit engines on a clean system before publication.
 
 ## Earlier RC3 changes
 

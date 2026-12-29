@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from age_support import require_age
 from pathlib import Path
 from unittest.mock import patch
 
@@ -107,6 +108,7 @@ class IdentityExecutionSecurityTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        require_age("age", "age-keygen")
         temp = tempfile.TemporaryDirectory()
         cls.addClassCleanup(temp.cleanup)
 

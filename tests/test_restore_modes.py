@@ -11,7 +11,7 @@ from zerotamper.archive import extract_private_folder
 
 class RestorePermissions(unittest.TestCase):
     def test_implicit_and_late_directories(self):
-        for mask in (0, 0o022):
+        for mask in (0, 0o022, 0o077, 0o277, 0o777):
             with self.subTest(mask=mask), tempfile.TemporaryDirectory() as tmp:
                 workspace = Path(tmp)
                 archive = workspace / "input.tar.gz"

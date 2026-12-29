@@ -1,6 +1,7 @@
 import subprocess
 import tempfile
 import unittest
+from age_support import require_age
 from pathlib import Path
 
 from zerotamper.__main__ import (
@@ -13,10 +14,61 @@ from zerotamper.__main__ import (
 )
 
 
-class VaultCryptoTests(unittest.TestCase):
+class VaultFixtures:
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(
+            prefix="zt-vault-data-"
+        )
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
 
+        self.original = self.root / "original.txt"
+        self.original.write_bytes(
+            b"ZeroTamper encryption regression test\n"
+        )
+
+        self.encrypted = self.root / "encrypted.age"
+        self.restored = self.root / "restored.txt"
+
+        self.password = "Disposable-test-passphrase-123"
+
+
+
+class VaultValidation(VaultFixtures, unittest.TestCase):
+    def test_short_passphrase_rejected(self):
+        with self.assertRaises(ValueError):
+            check_passphrase("short", encrypt=True)
+
+    def test_control_characters_rejected(self):
+        with self.assertRaises(ValueError):
+            check_passphrase("invalid\npassword")
+
+    def test_insecure_identity_permissions_rejected(self):
+        identity = self.root / "insecure.txt"
+        identity.write_bytes(b"AGE-SECRET-KEY-1" + b"A" * 58 + b"\n")
+        identity.chmod(0o644)
+
+        with self.assertRaises(ValueError):
+            native_identity(identity)
+
+    def test_encryption_does_not_overwrite(self):
+        self.encrypted.write_bytes(b"preserve me")
+
+        with self.assertRaises(FileExistsError):
+            vault_crypt(["/unused", "-p"], self.encrypted, source=self.original, password=self.password)
+
+        self.assertEqual(
+            self.encrypted.read_bytes(),
+            b"preserve me"
+        )
+
+
+
+
+class VaultCryptoTests(VaultFixtures, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require_age("age", "age-keygen")
         temp = tempfile.TemporaryDirectory(
             prefix="zt-vault-test-"
         )
@@ -39,23 +91,6 @@ class VaultCryptoTests(unittest.TestCase):
             key.chmod(0o600)
 
         cls.recipient = age_public(cls.identity)
-
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory(
-            prefix="zt-vault-data-"
-        )
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
-
-        self.original = self.root / "original.txt"
-        self.original.write_bytes(
-            b"ZeroTamper encryption regression test\n"
-        )
-
-        self.encrypted = self.root / "encrypted.age"
-        self.restored = self.root / "restored.txt"
-
-        self.password = "Disposable-test-passphrase-123"
 
     def encrypt_key(self):
         vault_crypt(
@@ -220,34 +255,6 @@ class VaultCryptoTests(unittest.TestCase):
         self.assertEqual(
             self.restored.read_bytes(), payload
         )
-
-    def test_short_passphrase_rejected(self):
-        with self.assertRaises(ValueError):
-            check_passphrase("short", encrypt=True)
-
-    def test_control_characters_rejected(self):
-        with self.assertRaises(ValueError):
-            check_passphrase("invalid\npassword")
-
-    def test_insecure_identity_permissions_rejected(self):
-        identity = self.root / "insecure.txt"
-        identity.write_bytes(self.identity.read_bytes())
-        identity.chmod(0o644)
-
-        with self.assertRaises(ValueError):
-            native_identity(identity)
-
-    def test_encryption_does_not_overwrite(self):
-        self.encrypted.write_bytes(b"preserve me")
-
-        with self.assertRaises(FileExistsError):
-            self.encrypt_key()
-
-        self.assertEqual(
-            self.encrypted.read_bytes(),
-            b"preserve me"
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

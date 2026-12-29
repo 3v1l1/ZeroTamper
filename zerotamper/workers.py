@@ -52,9 +52,18 @@ class Worker(QThread):
                             rows[i] = integrity
                         break
             self.stage('Inspecting startup persistence…')
-            rows.append(checked('Startup persistence inventory', collect_startup_persistence,
-                                report['snapshot'], self.baseline, self.fingerprint,
-                                self.rejected, self.isInterruptionRequested))
+            try:
+                startup = collect_startup_persistence(
+                    report['snapshot'], self.baseline, self.fingerprint,
+                    self.rejected, self.isInterruptionRequested)
+            except ScanCancelled:
+                raise
+            except Exception as exc:
+                report['startup_reference_failed'] = True
+                startup = failed_check('Startup persistence inventory', exc)
+            if 'persistence_v2' not in report['snapshot']:
+                report['startup_reference_failed'] = True
+            rows.append(startup)
             self.stage('Collecting USB and login inventory…')
             try:
                 rows.extend(extra_inventory())
@@ -79,6 +88,8 @@ class Worker(QThread):
                 raise
             except Exception as exc:
                 result = failed_check('ClamAV malware scan', exc)
+                result['coverage_incomplete'] = True
+                result['alert_evidence_failed'] = True
             rows[:] = [r for r in rows if r['name'] != 'ClamAV malware scan']
             rows.append(result)
             self.check_cancel()

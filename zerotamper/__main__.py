@@ -170,14 +170,10 @@ from .baseline_crypto import (
 if __name__ == '__main__':
     if os.geteuid()==0: sys.exit('Run ZeroTamper as your ordinary desktop user, not root.')
     from . import __version__
-    # RC16 is a local test build. A renamed beta must pass the native Qt gate.
-    from .qt_release import check_runtime
-    try:
-        check_runtime()
-    except (ValueError, ImportError) as exc:
-        if __version__ != '0.9.0rc16':
-            sys.exit('Public build blocked: ' + str(exc))
-        print('LOCAL EVALUATION | ' + str(exc), file=sys.stderr)
+    from .qt_release import check_startup
+    warning = check_startup(__version__)
+    if warning:
+        print(warning, file=sys.stderr)
     # Set the desktop identity before Qt initializes its platform integration.
     QApplication.setDesktopFileName('zerotamper')
     app = QApplication(sys.argv)

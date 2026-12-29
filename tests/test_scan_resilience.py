@@ -127,3 +127,28 @@ class DesktopChecks(unittest.TestCase):
         self.assertEqual(rows["ClamAV malware scan"]["status"], "NOT CHECKED")
         self.assertEqual(rows["Protected file integrity"]["status"], "REVIEW")
         self.assertIn("Baseline signature", rows)
+
+    def assert_signing_blocked(self, report):
+        from types import SimpleNamespace
+        from zerotamper import window as ui
+        with patch.object(ui.QMessageBox, "warning") as warning, \
+             patch.object(ui, "confirm_baseline_candidate") as confirm, \
+             patch.object(ui.QFileDialog, "getOpenFileName") as key, \
+             patch.object(ui, "sign_baseline") as sign:
+            ui.Window.save_baseline(SimpleNamespace(report=report))
+        warning.assert_called_once()
+        confirm.assert_not_called()
+        key.assert_not_called()
+        sign.assert_not_called()
+
+    def test_failed_startup_blocks_signing_without_active_reference(self):
+        report = self.run_scan(scan_clamav=Mock(return_value=scanner.finding(
+            "ClamAV malware scan", "NO FINDING", "ok")))
+        self.assertTrue(report["startup_reference_failed"])
+        self.assertTrue(any(r["name"] == "Package integrity" for r in report["findings"]))
+        self.assert_signing_blocked(report)
+
+    def test_lost_alert_evidence_blocks_signing(self):
+        report = self.run_scan(scan_clamav=Mock(side_effect=MemoryError()))
+        report.pop("startup_reference_failed")
+        self.assert_signing_blocked(report)

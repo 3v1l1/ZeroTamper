@@ -4,8 +4,6 @@ set -euo pipefail
 umask 077
 cd -- "$(dirname -- "$0")"
 if (( EUID == 0 )); then echo "Run as your regular desktop user."; exit 1; fi
-log=$(mktemp "$HOME/ZeroTamper-rc16-tests.XXXXXXXX")
-echo "Full log saved at $log"
 export QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1
 unset PYTHONPATH PYTHONHOME
 py=""
@@ -16,6 +14,10 @@ if [[ -z "$py" ]]; then
     echo "No compatible Python with PySide6 found. Install the pinned dependencies in a local .venv first."
     exit 2
 fi
+version=$("$py" -c 'from zerotamper import __version__; print(__version__)')
+[[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+(rc[0-9]+)?$ ]] || exit 2
+log=$(mktemp "$HOME/ZeroTamper-$version-tests.XXXXXXXX")
+echo "Full log saved at $log"
 echo "Using $py"
 if [[ ${1:-} == --release ]]; then
     "$py" -m zerotamper.qt_release

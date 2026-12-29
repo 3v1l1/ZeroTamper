@@ -1,6 +1,7 @@
 import tempfile
 import subprocess
 import unittest
+from age_support import require_age
 from pathlib import Path
 
 from zerotamper.__main__ import (
@@ -117,6 +118,7 @@ class KeyMigrationTests(unittest.TestCase):
             )
 
     def age_roundtrip(self, classic):
+        require_age("age", "age-keygen")
         legacy = self.legacy_age(classic)
         original = legacy.read_bytes()
         public = age_public(legacy)

@@ -22,6 +22,7 @@ def protected_output(target, producer):
     fd, temp = tempfile.mkstemp(prefix='.zerotamper-', dir=dest.parent)
     try:
         with os.fdopen(fd, 'wb') as out:
+            os.fchmod(out.fileno(), 0o600)
             checkpoint()
             producer(out)
             checkpoint()

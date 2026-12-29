@@ -255,15 +255,14 @@ def scan_installed_packages(*, cancelled=lambda: False, budget=60):
             )
 
     except (OSError, RuntimeError, ValueError) as exc:
+        limitation = ascii(str(exc))[:300]
         result = collect_package_integrity(
             engine,
             lambda **kwargs: {
                 "packages": [],
                 "ownership": {},
                 "unavailable_tools": [],
-                "limitations": [
-                    ascii(str(exc))[:300]
-                ],
+                "limitations": [limitation],
             },
             lambda *args, **kwargs: None,
             cancelled=cancelled,

@@ -19,10 +19,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        age: ['ubuntu', '1.4.0']
+        age: ['ubuntu', '1.4.0', 'absent']
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
+      ZEROTAMPER_REQUIRE_AGE: ${{ matrix.age == 'absent' && '0' || '1' }}
       QT_QPA_PLATFORM: offscreen
       PYTHONDONTWRITEBYTECODE: '1'
       PIP_DISABLE_PIP_VERSION_CHECK: '1'
@@ -73,8 +74,12 @@ jobs:
             --only-binary=:all: --require-hashes -r requirements.txt
           .venv/bin/python -m pip check
           .venv/bin/python -c 'from PySide6.QtWidgets import QApplication; from PySide6.QtCore import qVersion; print("Qt", qVersion()); app = QApplication([])'
-          age --version
-          command -v age-keygen
+          if [[ $ZEROTAMPER_REQUIRE_AGE == 1 ]]; then
+            age --version
+            command -v age-keygen
+          else
+            .venv/bin/python -c 'from zerotamper.trusted_exec import find_executable; assert not any(map(find_executable, ("age", "age-keygen")))'
+          fi
           command -v dpkg-query
 
       - name: Run regression suite
@@ -84,6 +89,13 @@ jobs:
           grep -Eq '^Ran [1-9][0-9]* tests? in ' "$RUNNER_TEMP/tests.log"
           grep -E '^(Ran |OK|FAILED)' "$RUNNER_TEMP/tests.log" >> "$GITHUB_STEP_SUMMARY"
           echo 'Regression checks only. Release approval is separate.' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Require validation coverage without age
+        if: matrix.age == 'absent'
+        run: |
+          for test in short_passphrase_rejected control_characters_rejected insufficient_disk_rejected_before_decryption insecure_identity_permissions_rejected encryption_does_not_overwrite; do
+            grep -E "^test_${test} .* \.\.\. ok$" "$RUNNER_TEMP/tests.log"
+          done
 
       - name: Require post-quantum coverage and zero skips
         if: matrix.age == '1.4.0'
@@ -151,6 +163,7 @@ jobs:
           cd /home/tester
           runuser -u tester -- bash -seuo pipefail <<'TEST'
           test "$(id -u)" -ne 0
+          export ZEROTAMPER_REQUIRE_AGE=1
           export QT_QPA_PLATFORM=offscreen PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
           export ZEROTAMPER_WHEELHOUSE="$HOME/wheels"
           mkdir src
@@ -173,3 +186,17 @@ jobs:
           TEST
           CONTAINER
           grep -E '^(Python |Qt |Ran |OK|PASS: ALL)' "$RUNNER_TEMP/linux.log" >> "$GITHUB_STEP_SUMMARY"
+
+  lint:
+    name: Python correctness checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Run pinned Ruff checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/lint"
+          "$RUNNER_TEMP/lint/bin/python" -m pip install --only-binary=:all: --require-hashes -r requirements-dev.txt
+          "$RUNNER_TEMP/lint/bin/ruff" check --select E9,F63,F7,F82 zerotamper tests admin/zerotamper-audit-helper
