@@ -19,7 +19,7 @@ You can run a first scan without a baseline. If you are reviewing the source, se
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
 3. [Verify the RC17 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
 
-[RC15 PDF for reference](docs/ZeroTamper-RC15-User-Guide-v3.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
+[RC17 user guide (PDF)](docs/ZeroTamper-RC17-User-Guide.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
 
 The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
 
