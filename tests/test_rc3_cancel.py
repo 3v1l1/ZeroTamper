@@ -47,14 +47,17 @@ class Cancellation(unittest.TestCase):
         self.assertEqual(worker.cancelled_alerts, [REVIEW, DETECTION])
 
     def test_cancel_after_capture(self):
+        from threading import Event
+        stop = Event()
         def capture(child, output, cancelled, timeout):
             output.write(b'/file: Heuristics.Test FOUND\n')
+            stop.set()
             return 1, None
         with patch.object(malware, '_capture_clamav', capture), patch(
                 'zerotamper.clamav_freshness.probe_database_freshness', return_value=('fresh', 'ok')), patch(
                 'subprocess.Popen') as launch:
             with self.assertRaises(malware.ScanCancelled) as error:
-                malware.scan_clamav(['/file'], Mock(side_effect=[False,False,True]),
+                malware.scan_clamav(['/file'], stop.is_set,
                                     lambda _: None, find_executable=lambda _: '/fake', trusted_popen=launch)
         self.assertEqual(error.exception.alerts[0]['status'], 'REVIEW')
         self.assertTrue(error.exception.alerts[0]['coverage_incomplete'])

@@ -90,9 +90,16 @@ def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_er
                         elif is_btrfs(child) and info.st_ino == 2:
                             # Placeholder left in a snapshot for a nested subvolume.
                             try:
-                                with os.scandir(child) as inside:
-                                    if next(inside, None) is not None:
-                                        problem(child, "unexpected snapshot placeholder")
+                                placeholder = os.open(entry.name, os.O_RDONLY | os.O_DIRECTORY |
+                                                      os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+                                try:
+                                    actual = os.fstat(placeholder)
+                                    with os.scandir(placeholder) as inside:
+                                        if (actual.st_dev != info.st_dev or actual.st_ino != 2
+                                                or next(inside, None) is not None):
+                                            problem(child, "unexpected snapshot placeholder")
+                                finally:
+                                    os.close(placeholder)
                             except OSError:
                                 problem(child, "could not inspect")
                             continue

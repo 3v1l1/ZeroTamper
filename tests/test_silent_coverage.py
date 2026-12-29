@@ -34,6 +34,35 @@ class Walk(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name).resolve()
 
+    def test_subvolume_discovery_and_cap(self):
+        from types import SimpleNamespace
+        from unittest.mock import MagicMock
+        # Simulate the parent on another device and a child subvolume root.
+        child = self.root / 'child'
+        child.mkdir()
+        parent = self.root.stat()
+        entry = MagicMock(name='subvolume')
+        entry.name = child.name
+        entry.is_dir.return_value = True
+        entry.stat.return_value = SimpleNamespace(st_dev=parent.st_dev + 1, st_ino=256)
+        listing = MagicMock()
+        listing.__enter__.return_value = [entry]
+        scandir = os.scandir
+        fstat = os.fstat
+
+        def fake_scan(fd):
+            return listing if fstat(fd).st_ino == parent.st_ino else scandir(fd)
+
+        def fake_stat(fd):
+            return parent if fstat(fd).st_ino == parent.st_ino else entry.stat.return_value
+
+        with patch.object(os, 'scandir', fake_scan), patch.object(os, 'fstat', fake_stat):
+            self.assertEqual(walk(self.root, is_btrfs=lambda _: True), ([str(child)], 0, []))
+            self.assertEqual(walk(self.root)[1], 1)
+            with patch.object(coverage_walk, 'SUBVOLUME_LIMIT', 0):
+                extra, gaps, _ = walk(self.root, is_btrfs=lambda _: True)
+                self.assertEqual((extra, gaps), ([], 1))
+
     def test_plain_tree_has_no_gaps(self):
         (self.root / 'a/b').mkdir(parents=True)
         self.assertEqual(walk(self.root), ([], 0, []))

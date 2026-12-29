@@ -57,6 +57,7 @@ class RealEngine(unittest.TestCase):
 
 
 
+@unittest.skipUnless(os.environ.get('ZEROTAMPER_BTRFS_DIR'), 'native Btrfs test requires an explicit scratch parent')
 class BtrfsEngine(unittest.TestCase):
     setUp = RealEngine.setUp
     scan = RealEngine.scan
