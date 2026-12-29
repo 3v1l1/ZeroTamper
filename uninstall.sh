@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Check the installation marker before asking to remove the app directory and its shortcut.
 set -euo pipefail
 if (( EUID == 0 )); then echo 'Do not run as root.' >&2; exit 1; fi
 data=${XDG_DATA_HOME:-$HOME/.local/share}

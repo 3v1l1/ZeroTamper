@@ -1,9 +1,11 @@
 # Third-party software notices
 
-ZeroTamper's original source code is licensed under the MIT License.
+ZeroTamper's original source code is licensed under the [MIT License](LICENSE).
 Third-party software remains subject to its respective licenses.
 
 ## Python dependencies
+
+See [requirements.txt](requirements.txt) for the pinned runtime versions and wheel hashes.
 
 - PySide6, Qt and Shiboken: applicable LGPL/GPL or commercial
   licensing terms.

@@ -1,4 +1,5 @@
 # ZeroTamper development dependency lock
+# Update both pins and wheel hashes together, then run bash verify.sh --release.
 # Linux x86_64, glibc >= 2.34, CPython 3.10-3.15
 # Review CVE-2026-124650 before public release.
 PySide6_Essentials==6.12.1 --hash=sha256:a00502f8690532b30eb5a40fc2b9268cb43448c668030812f29b542c09f5cec2

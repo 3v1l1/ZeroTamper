@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Start the installed copy with its isolated Python environment, regardless of the working directory.
 set -euo pipefail
 base=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 cd -- "$HOME"

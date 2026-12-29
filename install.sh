@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Install for the current desktop user. Set ZEROTAMPER_WHEELHOUSE to use local wheels.
 set -euo pipefail
 umask 077
 if (( EUID == 0 )); then echo 'Run as your ordinary desktop user, not root.' >&2; exit 1; fi
