@@ -116,7 +116,8 @@ class PackageExecutionTests(unittest.TestCase):
                     f"/proc/{pid}/stat"
                 ).read_text()
 
-            except FileNotFoundError:
+            except (FileNotFoundError, ProcessLookupError):
+                # A reaped child can disappear before open or during read.
                 return
 
             state = info.rsplit(")", 1)[1].split()[0]
@@ -127,6 +128,22 @@ class PackageExecutionTests(unittest.TestCase):
             time.sleep(0.05)
 
         self.fail("Descendant process remained active.")
+
+    def test_descendant_disappears_during_stat_read(self):
+        with patch.object(Path, "read_text", side_effect=ProcessLookupError):
+            self.assert_descendant_stopped(123)
+
+    def test_descendant_permission_error_is_not_success(self):
+        with patch.object(Path, "read_text", side_effect=PermissionError):
+            with self.assertRaises(PermissionError):
+                self.assert_descendant_stopped(123)
+
+    def test_running_descendant_still_fails(self):
+        with patch.object(Path, "read_text", return_value="123 (child) R"), \
+             patch.object(time, "monotonic", side_effect=[0, 1, 3]), \
+             patch.object(time, "sleep"):
+            with self.assertRaisesRegex(AssertionError, "remained active"):
+                self.assert_descendant_stopped(123)
 
     def test_descendant_after_normal_parent_exit(self):
         result = self.run_python("""
