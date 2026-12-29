@@ -52,7 +52,7 @@ class Scheduler(unittest.TestCase):
             return code, problem
         with (patch.object(m, '_capture_clamav', capture),
               patch('zerotamper.clamav_freshness.probe_database_freshness',return_value=('fresh','fresh')),
-              patch.object(m.Path,'read_text',return_value='1 0 0:1 / / rw'),
+              patch.object(m.Path,'read_text',return_value='1 0 0:1 / / rw - ext4 /dev/mock rw'),
               patch.object(m.time,'monotonic',side_effect=lambda: now[0])):
             return m.scan_clamav(targets,lambda:len(self.calls)==stop,lambda _:None,
                 timeout=90,mode=mode,find_executable=lambda _:'mock',trusted_popen=launch)
@@ -124,7 +124,7 @@ class Scheduler(unittest.TestCase):
                        else 'import sys; sys.stdout.buffer.write('+repr(HIT+SUMMARY)+'); sys.exit(1)')
             return subprocess.Popen([sys.executable,'-I','-c',command], **kw)
         with (patch('zerotamper.clamav_freshness.probe_database_freshness',return_value=('fresh','fresh')),
-              patch.object(m.Path,'read_text',return_value='1 0 0:1 / / rw')):
+              patch.object(m.Path,'read_text',return_value='1 0 0:1 / / rw - ext4 /dev/mock rw')):
             r = m.scan_clamav([Path('/scope/slow'),Path('/scope/second')],lambda:False,lambda _:None,
                 timeout=4,mode='Deep',find_executable=lambda _:'mock',trusted_popen=launch)
         self.assertEqual(r['status'],'DETECTED')

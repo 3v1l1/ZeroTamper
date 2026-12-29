@@ -98,7 +98,15 @@ class DesktopChecks(unittest.TestCase):
 
     def test_target_failure(self):
         launch = Mock()
-        report = self.run_scan(malware_targets=Mock(side_effect=OSError()), scan_clamav=launch)
+        from zerotamper.window import signing_block
+        def startup(snapshot, *args):
+            snapshot["persistence_v2"] = {"entries": []}
+            return scanner.finding("Startup persistence inventory", "INFO", "collected")
+
+        report = self.run_scan(collect_startup_persistence=startup,
+                               malware_targets=Mock(side_effect=OSError()), scan_clamav=launch)
+        self.assert_signing_blocked(report)
+        self.assertEqual(signing_block(report), "The malware check failed.")
         launch.assert_not_called()
         self.assertEqual([r["status"] for r in report["findings"]
                           if r["name"] == "ClamAV malware scan"], ["NOT CHECKED"])

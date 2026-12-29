@@ -89,7 +89,7 @@ class Worker(QThread):
             except Exception as exc:
                 result = failed_check('ClamAV malware scan', exc)
                 result['coverage_incomplete'] = True
-                result['alert_evidence_failed'] = True
+                result['malware_check_failed'] = True
             rows[:] = [r for r in rows if r['name'] != 'ClamAV malware scan']
             rows.append(result)
             self.check_cancel()

@@ -6,6 +6,12 @@ ZeroTamper is available for local evaluation on Linux. No public beta has been r
 
 ### Scan results
 
+- Directory scans check for nested Btrfs subvolumes, raise the ClamAV directory depth limit and flag incomplete coverage when mount or access checks fail.
+- Deep Scan keeps discovered subvolumes in the original phase and suppresses misleading partial hit counts beside alerts.
+- Startup analysis recognizes more command wrappers and distinguishes common lookup commands from launches.
+- Debian package results explain which metadata remains unchecked. Partial package results show observed access restrictions.
+- Baseline controls explain collection failures that prevent signing.
+
 - A failed check leaves its own row marked **Not checked**. Other checks can continue.
 - Deep Scan shares its time budget across three phases. A later timeout keeps earlier alerts visible.
 - The dashboard identifies detected files separately from files that exceed scanner limits.
