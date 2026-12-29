@@ -1,10 +1,12 @@
 # ZeroTamper user guide
 
-**v0.9.0-rc17 · Private evaluation · Linux x86_64**
+**v0.9.0-rc17 · Local evaluation only · Linux x86_64**
+
+[Download the RC17 PDF](ZeroTamper-RC17-User-Guide.pdf)
 
 ## What to install first
 
-Start with the desktop requirements below. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
+Use RC17 on a trusted test desktop. Public beta is blocked while this build uses Qt 6.12.1. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
 
 **Test coverage** — the automated suite runs headlessly on Ubuntu, Debian, Fedora, Arch Linux and openSUSE Tumbleweed. Desktop and hardware support require separate testing.
 
@@ -83,11 +85,11 @@ ZeroTamper checks selected parts of a Linux device for changes and signs of malw
 
 ### Before you start
 
-Use a test account on a trusted desktop. RC17 is unsigned and uses Qt 6.12.1, which has a known font-loading issue. Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
+Use a test account on a trusted desktop. The RC17 evaluation archive is unsigned. Qt 6.12.1 has a known font-loading issue (CVE-2026-124650). Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
 
 ### 1. Check the download
 
-From Downloads, run the command below. Compare all 64 characters with the digest supplied independently by the maintainer for this exact archive. Stop if you cannot verify it. A matching digest alone does not identify the publisher.
+Use the maintainer’s evaluation archive. GitHub’s automatic source downloads have different checksums. Compare all 64 characters with the digest supplied independently by the maintainer for this exact archive. Stop if you cannot verify it. A matching digest alone does not identify the publisher.
 
 ```bash
 cd ~/Downloads &&
@@ -104,7 +106,7 @@ tar -xzf ZeroTamper-v0.9.0-rc17.tar.gz &&
 cd ZeroTamper-v0.9.0-rc17 && bash install.sh
 ```
 
-If the app is already installed, skip installation. The installer refuses to overwrite an existing installation or shortcut. Check the version in the sidebar before testing.
+If ZeroTamper is installed, check the sidebar for v0.9.0-rc17. Skip installation if it matches. For an older version, use a separate test account. The installer preserves existing installations and shortcuts.
 
 ### 3. Run and review
 
@@ -180,7 +182,7 @@ Open **Baseline → Load signed baseline**. Select the signed file and its trust
 
 Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
 
-RC17 keeps scan-only startup indexes in the report. Its new signed references preserve recorded failures and incomplete-coverage warnings. Keep older signed files intact. A missing entry can mean the app lost access to it.
+RC17 blocks signing after cancellation, a detection, failed device or startup collection, or unreadable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
 
 ### Save and reopen a private report
 
@@ -192,4 +194,4 @@ Use **Vault → Decrypt file** to recover the report to a new filename. The reco
 
 Reports can contain usernames, file paths, login history and network addresses. For private feedback, send the app version, scan mode and a redacted example. The optional VirusTotal lookup sends a file hash through your browser after confirmation.
 
-> To uninstall, close ZeroTamper and back up anything you placed inside the app directory. Run bash uninstall.sh from the extracted source folder. The installer’s directory and shortcut are removed.
+> To uninstall, close ZeroTamper and back up anything you placed inside the app directory. Run **bash uninstall.sh** from the extracted source folder. The installer’s directory and shortcut are removed.
