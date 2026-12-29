@@ -2,6 +2,21 @@
 import re
 from pathlib import Path
 
+# Deliberately independent of __version__. Never extend on a version bump.
+QT_EXCEPTION_VERSION = "0.9.0rc17"
+
+
+def check_startup(version):
+    """Only this explicitly reviewed local candidate may run below the floor."""
+    try:
+        check_runtime()
+    except (ValueError, ImportError) as exc:
+        if version != QT_EXCEPTION_VERSION:
+            raise SystemExit('Public build blocked: ' + str(exc)) from exc
+        return 'LOCAL EVALUATION | ' + str(exc)
+    return None
+
+
 
 def check_versions(qt, bindings, shiboken):
     if not all(isinstance(v, str) and re.fullmatch(r'6\.12\.[0-9]{1,4}', v)

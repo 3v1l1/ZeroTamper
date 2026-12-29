@@ -1,6 +1,7 @@
 import subprocess
 import tempfile
 import unittest
+from age_support import require_age
 from pathlib import Path
 
 from zerotamper.__main__ import (
@@ -13,10 +14,67 @@ from zerotamper.__main__ import (
 )
 
 
-class VaultCryptoTests(unittest.TestCase):
+class VaultFixtures:
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(
+            prefix="zt-vault-data-"
+        )
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
 
+        self.original = self.root / "original.txt"
+        self.original.write_bytes(
+            b"ZeroTamper encryption regression test\n"
+        )
+
+        self.encrypted = self.root / "encrypted.age"
+        self.restored = self.root / "restored.txt"
+
+        self.password = "Disposable-test-passphrase-123"
+
+
+
+    def assert_no_output(self):
+        self.assertFalse(self.restored.exists())
+        self.assertEqual(
+            list(self.root.glob(".zerotamper-*")), []
+        )
+
+class VaultValidation(VaultFixtures, unittest.TestCase):
+    def test_short_passphrase_rejected(self):
+        with self.assertRaises(ValueError):
+            check_passphrase("short", encrypt=True)
+
+    def test_control_characters_rejected(self):
+        with self.assertRaises(ValueError):
+            check_passphrase("invalid\npassword")
+
+    def test_insecure_identity_permissions_rejected(self):
+        identity = self.root / "insecure.txt"
+        identity.write_bytes(b"AGE-SECRET-KEY-1" + b"A" * 58 + b"\n")
+        identity.chmod(0o644)
+
+        with self.assertRaises(ValueError):
+            native_identity(identity)
+
+    def test_encryption_does_not_overwrite(self):
+        self.encrypted.write_bytes(b"preserve me")
+
+        with self.assertRaises(FileExistsError):
+            vault_crypt(["/unused", "-p"], self.encrypted, source=self.original, password=self.password)
+
+        self.assertEqual(
+            self.encrypted.read_bytes(),
+            b"preserve me"
+        )
+
+
+
+
+class VaultCryptoTests(VaultFixtures, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        require_age("age", "age-keygen")
         temp = tempfile.TemporaryDirectory(
             prefix="zt-vault-test-"
         )
@@ -40,23 +98,6 @@ class VaultCryptoTests(unittest.TestCase):
 
         cls.recipient = age_public(cls.identity)
 
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory(
-            prefix="zt-vault-data-"
-        )
-        self.addCleanup(temp.cleanup)
-        self.root = Path(temp.name)
-
-        self.original = self.root / "original.txt"
-        self.original.write_bytes(
-            b"ZeroTamper encryption regression test\n"
-        )
-
-        self.encrypted = self.root / "encrypted.age"
-        self.restored = self.root / "restored.txt"
-
-        self.password = "Disposable-test-passphrase-123"
-
     def encrypt_key(self):
         vault_crypt(
             [self.age, "-r", self.recipient],
@@ -70,12 +111,6 @@ class VaultCryptoTests(unittest.TestCase):
             self.restored,
             source=self.encrypted,
             encrypt=False,
-        )
-
-    def assert_no_output(self):
-        self.assertFalse(self.restored.exists())
-        self.assertEqual(
-            list(self.root.glob(".zerotamper-*")), []
         )
 
     def test_key_encryption_roundtrip(self):
@@ -133,46 +168,6 @@ class VaultCryptoTests(unittest.TestCase):
 
         self.assert_no_output()
 
-    def test_passphrase_roundtrip(self):
-        vault_crypt(
-            [self.age, "-p"],
-            self.encrypted,
-            source=self.original,
-            password=self.password,
-        )
-
-        vault_crypt(
-            [self.age, "-d"],
-            self.restored,
-            source=self.encrypted,
-            password=self.password,
-            encrypt=False,
-        )
-
-        self.assertEqual(
-            self.original.read_bytes(),
-            self.restored.read_bytes()
-        )
-
-    def test_wrong_passphrase_rejected(self):
-        vault_crypt(
-            [self.age, "-p"],
-            self.encrypted,
-            source=self.original,
-            password=self.password,
-        )
-
-        with self.assertRaises(RuntimeError):
-            vault_crypt(
-                [self.age, "-d"],
-                self.restored,
-                source=self.encrypted,
-                password="Incorrect-test-passphrase",
-                encrypt=False,
-            )
-
-        self.assert_no_output()
-
     def test_folder_encryption_roundtrip(self):
         folder = self.root / "folder"
         folder.mkdir()
@@ -221,32 +216,53 @@ class VaultCryptoTests(unittest.TestCase):
             self.restored.read_bytes(), payload
         )
 
-    def test_short_passphrase_rejected(self):
-        with self.assertRaises(ValueError):
-            check_passphrase("short", encrypt=True)
 
-    def test_control_characters_rejected(self):
-        with self.assertRaises(ValueError):
-            check_passphrase("invalid\npassword")
 
-    def test_insecure_identity_permissions_rejected(self):
-        identity = self.root / "insecure.txt"
-        identity.write_bytes(self.identity.read_bytes())
-        identity.chmod(0o644)
+class PassphraseTests(VaultFixtures, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        require_age("age")
+        cls.age = age_command("age")
 
-        with self.assertRaises(ValueError):
-            native_identity(identity)
+    def test_passphrase_roundtrip(self):
+        vault_crypt(
+            [self.age, "-p"],
+            self.encrypted,
+            source=self.original,
+            password=self.password,
+        )
 
-    def test_encryption_does_not_overwrite(self):
-        self.encrypted.write_bytes(b"preserve me")
-
-        with self.assertRaises(FileExistsError):
-            self.encrypt_key()
+        vault_crypt(
+            [self.age, "-d"],
+            self.restored,
+            source=self.encrypted,
+            password=self.password,
+            encrypt=False,
+        )
 
         self.assertEqual(
-            self.encrypted.read_bytes(),
-            b"preserve me"
+            self.original.read_bytes(),
+            self.restored.read_bytes()
         )
+
+    def test_wrong_passphrase_rejected(self):
+        vault_crypt(
+            [self.age, "-p"],
+            self.encrypted,
+            source=self.original,
+            password=self.password,
+        )
+
+        with self.assertRaises(RuntimeError):
+            vault_crypt(
+                [self.age, "-d"],
+                self.restored,
+                source=self.encrypted,
+                password="Incorrect-test-passphrase",
+                encrypt=False,
+            )
+
+        self.assert_no_output()
 
 
 if __name__ == "__main__":

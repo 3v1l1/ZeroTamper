@@ -23,7 +23,8 @@ class FixtureCompatibility(unittest.TestCase):
         suite = unittest.TestSuite([Classic("test_encrypted_key_formats"),
                                     Hybrid("test_encrypted_key_formats")])
         result = unittest.TestResult()
-        with patch.object(identities, "age_command", side_effect=lambda name: name), \
+        with patch("age_support.find_executable", side_effect=lambda name: "/usr/bin/" + name), \
+                patch.object(identities, "age_command", side_effect=lambda name: name), \
                 patch.object(identities, "trusted_run",
                              return_value=CompletedProcess([], code, b"", usage)), \
                 patch.object(identities, "generate_protected_age_identity", side_effect=generate) as gen:

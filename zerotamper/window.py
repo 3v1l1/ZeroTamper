@@ -132,6 +132,17 @@ def confirm_baseline_candidate(window, snapshot, *, findings=None):
     ) == QMessageBox.StandardButton.Yes
 
 
+def signing_block(report):
+    """Recheck evidence after modal dialogs, before touching the signing key."""
+    if report.get('snapshot_failed'):
+        return 'Device snapshot collection failed.'
+    if report.get('startup_reference_failed'):
+        return 'Startup evidence collection failed.'
+    if any(row.get('alert_evidence_failed') for row in report.get('findings', ())):
+        return 'ClamAV alert evidence could not be verified.'
+    return ''
+
+
 class Window(QWidget):
     def __init__(self):
         super().__init__(); self.setWindowTitle('ZeroTamper — Device Security')
@@ -790,7 +801,8 @@ class Window(QWidget):
     def enable_controls(self):
         self.scan_timer.stop(); self.update_elapsed(); self.progress.hide(); self.cancel_button.hide(); self.scan_button.setText('▶  Scan Again')
         for b in (self.scan_button,self.load,self.pick_file,self.pick_folder,*self.mode_buttons.values()): b.setEnabled(True)
-        self.save.setEnabled(self.report is not None and not self.report.get('cancelled')); self.export.setEnabled(self.report is not None); self.refresh_workspace()
+        self.save.setEnabled(self.report is not None and not self.report.get('cancelled')
+                             and not signing_block(self.report)); self.export.setEnabled(self.report is not None); self.refresh_workspace()
     def failed_scan(self, error):
         if self.cancel_requested: self.scan_cancelled(); return
         self.home_scan_phase='failed'; self.refresh_home_scan()
@@ -1031,9 +1043,10 @@ class Window(QWidget):
                     self, 'Baseline rejected', str(exc)
                 )
     def save_baseline(self):
-        if self.report and self.report.get('snapshot_failed'):
-            QMessageBox.warning(self, 'Snapshot unavailable',
-                                'Run a new scan before signing a baseline.')
+        reason = signing_block(self.report or {})
+        if reason:
+            QMessageBox.warning(self, 'Baseline unavailable',
+                                reason + ' Run a new scan before signing a baseline.')
             return
         if not self.report or self.report.get('cancelled') is True: return
         if any(r['status']=='DETECTED' for r in self.report['findings']):
@@ -1093,7 +1106,8 @@ class Window(QWidget):
             )
             if not ok: return
 
-            if (not self.report or self.report['snapshot'] != original
+            if (not self.report or self.report.get('cancelled') or signing_block(self.report)
+                    or self.report['snapshot'] != original
                     or baseline_snapshot(original) != candidate
                     or self.report['findings'] != findings
                     or getattr(self, 'baseline', None) is not active):

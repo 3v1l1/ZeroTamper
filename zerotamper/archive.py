@@ -190,6 +190,18 @@ def bounded_archive(archive):
             pass
 
 
+def _private_directory(path):
+    # Only adjust directories just created inside our private staging area.
+    # Do not change the process-wide umask in a threaded desktop application.
+    try:
+        path.mkdir(mode=0o700)
+    except FileExistsError:
+        if path.is_symlink() or not path.is_dir():
+            raise
+    else:
+        path.chmod(0o700)
+
+
 def extract_private_folder(archive, workspace):
     """Restore regular files and directories with bounded resources."""
     root_name = None
@@ -291,7 +303,7 @@ def extract_private_folder(archive, workspace):
             current = workspace
             for part in (parts if member.isdir() else parts[:-1]):
                 current = current / part
-                current.mkdir(mode=0o700, exist_ok=True)
+                _private_directory(current)
             if member.isdir():
                 continue
 
@@ -312,6 +324,7 @@ def extract_private_folder(archive, workspace):
                 'wb'
             ) as out:
 
+                os.fchmod(out.fileno(), 0o600)
                 while written < member.size:
                     checkpoint()
                     block = inp.read(
@@ -343,6 +356,7 @@ def restore_folder(args, target, *, source, password=None, vault_crypt):
     if os.path.lexists(target): raise FileExistsError('Destination already exists. Choose a new folder name.')
     with tempfile.TemporaryDirectory(prefix='.zerotamper-restore-', dir=target.parent) as temp:
         work = Path(temp)
+        work.chmod(0o700)
         # Finish and authenticate the age operation before extracting any entries.
         archive = work / 'archive.tar.gz'
         available = (
@@ -364,7 +378,8 @@ def restore_folder(args, target, *, source, password=None, vault_crypt):
             password=password, encrypt=False,
             output_limit=output_limit
         )
-        unpack = work / 'unpacked'; unpack.mkdir(mode=0o700)
+        unpack = work / 'unpacked'
+        _private_directory(unpack)
         root = extract_private_folder(archive, unpack)
         checkpoint()
         publish_folder(root, target)

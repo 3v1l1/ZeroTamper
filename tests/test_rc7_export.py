@@ -2,15 +2,16 @@
 from pathlib import Path
 import json
 import unittest
+from age_support import require_age
 from unittest.mock import Mock, patch
-from zerotamper import vault_ui as ui
+from zerotamper import __version__, vault_ui as ui
 
 
 class ReportTests(unittest.TestCase):
     def setUp(self):
         self.v = Mock()
         self.v.recipient.text.return_value = ''
-        self.v.owner.report = {'app_version':'0.9.0rc15','findings':[{'status':'INFO'}]}
+        self.v.owner.report = {'app_version':__version__,'findings':[{'status':'INFO'}]}
         self.v.owner.report_directory.return_value = Path('/example')
         self.v.busy.return_value = False
         self.v.report_credentials.side_effect = lambda: ui.Vault.report_credentials(self.v)
@@ -181,9 +182,7 @@ class ReportTests(unittest.TestCase):
     def test_installed_age_public_export(self):
         import subprocess, tempfile
         from zerotamper.vault_crypto import age_public
-        for name in ('age','age-keygen'):
-            if not ui.find_executable(name):
-                self.skipTest('Trusted age tools unavailable')
+        require_age('age', 'age-keygen')
         with tempfile.TemporaryDirectory() as tmp:
             identity=Path(tmp)/'test.key'
             dest=Path(tmp)/'report.json.age'
@@ -211,8 +210,7 @@ class DesktopFlow(unittest.TestCase):
         self.exercise(False)
 
     def test_installed_age_roundtrip(self):
-        if not ui.find_executable('age'):
-            self.skipTest('Trusted age executable unavailable')
+        require_age('age')
         self.exercise(True)
 
     def exercise(self, live):
@@ -226,7 +224,7 @@ class DesktopFlow(unittest.TestCase):
         owner = QWidget()
         owner.settings = Mock()
         owner.settings.value.return_value = 'Key'
-        owner.report = {'app_version':'0.9.0rc15','scan_mode':'Quick','findings':[]}
+        owner.report = {'app_version':__version__,'scan_mode':'Quick','findings':[]}
         owner.vault = ui.Vault(owner)
         secret = secrets.token_urlsafe(24)
         steps = []
