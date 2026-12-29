@@ -2,7 +2,7 @@
 
 ## Live administrator audits
 
-> **Maintainer reference for helper-enabled builds only.** RC17 blocks live audits even with a matching helper. Skip these installation instructions and return to the [README](../README.md).
+> **Maintainer reference for helper-enabled builds only.** This build blocks live audits even with a matching helper. Skip these installation instructions and return to the [README](../README.md).
 
 The GUI remains unprivileged. Manual Lynis/AIDE imports still work. Live audits require a working desktop polkit agent, `pkexec`, system-installed tools, and the separate fixed-command helper. **The instructions below are for maintainers and authorized validation only.** Do not run the GUI with sudo. Live audits do not request passwordless access, repair files or update the AIDE reference. Third-party engines and their administrator-controlled configuration must be trusted; network isolation is not enforced. The helper uses a private temporary directory, a single-run lock, a ten-minute engine timeout and a cancellation pipe. The unprivileged client enforces a combined authorization and execution deadline of 12 minutes for external audit engines and 3 minutes for protected integrity collection. Cancellation closes the helper input pipe and uses bounded process cleanup. If termination cannot be confirmed, the application reports a warning and rejects incomplete evidence. Dismiss any remaining desktop authentication prompt manually.
 
@@ -12,7 +12,7 @@ The dedicated helper location is /usr/libexec/zerotamper/. Older installations m
 
 ### Verified helper installation and upgrades
 
-This client requires helper **0.9.0-rc2.2**. The fixed engine arguments are unchanged. An older or modified helper is rejected before the authorization prompt. A missing or different response version also prevents importing the result. Manual imports work without this helper.
+This client requires the [exact helper version](../zerotamper/live_audit.py) specified by `HELPER_VERSION`. The fixed engine arguments are unchanged. An older or modified helper is rejected before the authorization prompt. A missing or different response version also prevents importing the result. Manual imports work without this helper.
 
 The single-use audit helper caps each engine output file at 16 MiB or the stricter inherited file-size limit. It accepts at most 8 MiB per report or diagnostic file and stops before launch if the system limit leaves no headroom. These limits apply to writes. AIDE can read reference databases up to 256 MiB and checks for cancellation between 1 MiB reads before and after the audit.
 
