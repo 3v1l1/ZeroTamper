@@ -1,8 +1,14 @@
-# ZeroTamper v0.9.0-rc17
+# ZeroTamper v0.9.0-rc18
 
 **Release candidate for local evaluation**
 
-## RC17 local candidate
+## RC18 local candidate
+
+- Show partial package results and indicate where the current account lacks read access for RPM digest checks. This diagnostic samples up to 512 retained digest gaps and never changes permissions.
+- Keep Deep Scan phase names visible with elapsed time. Identify timed-out phases and report partial counts separately from whole-scan totals. A phase with reported errors can contribute counts when its summary is usable.
+- The Qt release gate remains closed. This unsigned candidate is for local testing only.
+
+## RC17 history
 
 - Failed startup collection blocks baseline signing, including first-time signing. A missing comparison baseline alone does not prevent collecting a new reference.
 - Preserve readable ClamAV alerts across capture, summary and Deep phase errors. If alert evidence cannot be evaluated, signing is blocked. Keep cancellation separate.

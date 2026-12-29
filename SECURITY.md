@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-ZeroTamper is in development. RC17 is for local evaluation on a test system. No production release is supported yet.
+ZeroTamper is in development. RC18 is for local evaluation on a test system. No production release is supported yet.
 
 ## Report privately
 
@@ -19,8 +19,8 @@ Never put vulnerability details in public issues, commits or pull requests. Do n
 
 For ordinary feedback, use the [tester template](docs/TESTER-FEEDBACK.md).
 
-## RC17 testing boundaries
+## RC18 testing boundaries
 
 Run as an ordinary desktop user. Leave the administrator helper disabled, including copies left from earlier builds. The tested platform is openSUSE Tumbleweed x86_64. Other distributions are experimental.
 
-RC17 pins Qt 6.12.1, affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt). Avoid untrusted fonts. A patched and verified runtime is required before a public beta. See the [release checklist](docs/RELEASE-CHECKLIST.md).
+RC18 pins Qt 6.12.1, affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt). Avoid untrusted fonts. A patched and verified runtime is required before a public beta. See the [release checklist](docs/RELEASE-CHECKLIST.md).

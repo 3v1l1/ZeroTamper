@@ -271,15 +271,22 @@ def package_dashboard_view(row):
     elif not attempted:
         summary = "Package verification was unavailable."
 
+    elif status == "NOT CHECKED" and not data["no_finding_packages"]:
+        summary = "Package verification remains incomplete. No package returned a no-finding result."
+
     elif status == "NOT CHECKED":
         summary = (
-            "No differences reported in evaluated packages; "
-            "verification remains incomplete."
+            f'Partial check. {data["no_finding_packages"]} of {len(selected)} selected '
+            'packages returned no findings. Verification remains incomplete.'
         )
 
     else:
         summary = "No findings in the selected package verification scope."
 
+    denied = data.get("unreadable_digest_records")
+    if type(denied) is int and 0 < denied <= data["unverifiable_records"] and attempted:
+        summary += (f' Read access was unavailable for {denied} unverified '
+                    + ('digest record.' if denied == 1 else 'digest records.'))
     def recorded(key):
         return str(data[key]) if attempted else "Unknown"
 
@@ -348,10 +355,24 @@ def clamav_explanation(row):
         reason = 'One or more Deep Scan locations reached their time limit.'
     if run.get('timed_out_phases') and run.get('outcome') == 'timeout':
         reason = 'One or more Deep Scan phases reached their time limit.'
+    labels = run.get("timed_out_phase_labels")
+    if (isinstance(labels, list) and 0 < len(labels) <= 3
+            and all(isinstance(label, str) and re.fullmatch(
+                r"[1-3] of [1-3] · (System|Temporary files|Other locations)", label)
+                    for label in labels)):
+        reason = "Deep Scan reached the time limit in phase " + ", ".join(labels) + "."
     if run.get('unstarted_phases'):
         parts.append('Some scan phases never started.')
     if run.get('unstarted_locations'):
         parts.append('Some locations were never started.')
+    partial = run.get("partial_counts")
+    if (row.get("coverage_incomplete") and isinstance(partial, dict)
+            and isinstance(partial.get("phases"), list) and 1 <= len(partial["phases"]) <= 3
+            and all(type(partial.get(k)) is int and 0 <= partial[k] < 10**13
+                    for k in ("scanned_files", "infected_files", "reported_errors"))):
+        parts.append(f'Partial counts from {len(partial["phases"])} phase summaries only. '
+                     f'Files scanned {partial["scanned_files"]}, engine hits {partial["infected_files"]}, '
+                     f'reported errors {partial["reported_errors"]}. Full totals unavailable.')
     limits = run.get('limit_types')
     metrics = row.get('clamav_metrics')
     size_review = (

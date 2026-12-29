@@ -1,15 +1,15 @@
-# ZeroTamper — v0.9.0-rc17
+# ZeroTamper — v0.9.0-rc18
 
 **Linux device integrity monitoring, malware scanning and encrypted reporting.**
 
 ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entries, compares selected files against a signed baseline and runs on-demand ClamAV scans. The dashboard separates detections from checks that could not finish.
 
 > [!WARNING]
-> **Development build · RC17 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
+> **Development build · RC18 is for local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
 
 ![Custom scan dashboard showing one ClamAV detection and 16 checks without a verdict](docs/images/scan-dashboard.webp)
 
-*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC17.*
+*RC6 test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from RC18.*
 
 ## Start here
 
@@ -17,9 +17,9 @@ You can run a first scan without a baseline. If you are reviewing the source, se
 
 1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.
-3. [Verify the RC17 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
+3. [Verify the RC18 archive and run your first scan](docs/USER-GUIDE.md#your-first-scan). [Read the dashboard](docs/USER-GUIDE.md#read-the-dashboard) before acting on a result.
 
-[RC17 user guide (PDF)](docs/ZeroTamper-RC17-User-Guide.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
+[RC18 user guide (PDF)](docs/ZeroTamper-RC18-User-Guide.pdf) · [Tester feedback](docs/TESTER-FEEDBACK.md) · [Security reporting](SECURITY.md) · [Release checklist](docs/RELEASE-CHECKLIST.md)
 
 The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
 
@@ -49,7 +49,7 @@ See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is af
 
 ## Before running this candidate
 
-**RC17 disables live administrator audits.** The application will not launch a helper left by an older build. No helper installation is needed. This does not uninstall an existing helper.
+**RC18 disables live administrator audits.** The application will not launch a helper left by an older build. No helper installation is needed. This does not uninstall an existing helper.
 
 For a public release, obtain the named archive, SHA256SUMS, SHA256SUMS.sig and zerotamper-release.pub. Compare the public key PEM SHA-256 and archive SHA-256 with values obtained through an independently trusted channel. Verify the detached release signature with `openssl pkeyutl -verify -rawin -pubin -inkey zerotamper-release.pub -in SHA256SUMS -sigfile SHA256SUMS.sig`, then run `sha256sum --strict -c SHA256SUMS` and confirm the exact archive is listed and passes. Private test builds may lack this separate signature. If you cannot verify the archive, stop. A checksum beside the download can detect a damaged transfer but cannot establish who published it.
 
@@ -81,7 +81,7 @@ For linting, install `requirements-dev.txt` with `--require-hashes --only-binary
 
 ## Release status
 
-The RC17 evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](RELEASE_NOTES.md).
+The RC18 evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](RELEASE_NOTES.md).
 
 ## License
 

@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 # Deliberately independent of __version__. Never extend on a version bump.
-QT_EXCEPTION_VERSION = "0.9.0rc17"
+QT_EXCEPTION_VERSION = "0.9.0rc18"
 
 
 def check_startup(version):

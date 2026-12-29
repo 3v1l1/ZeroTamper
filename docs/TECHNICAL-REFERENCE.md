@@ -2,7 +2,7 @@
 
 Live administrator checks are disabled in this candidate. Privileged features below describe helper-enabled builds only.
 
-## Scan coverage in RC17
+## Scan coverage in RC18
 
 Deep Scan starts up to three ClamAV processes in sequence. It checks system configuration and binary directories first, temporary storage next, then the remaining targets. Each phase shares the remaining time equally with later phases. Unused time rolls forward. If one phase times out, the next can still run. A large directory can still delay other directories within its phase. The overall time and output limits remain in effect. Retry individual paths in Custom Scan.
 
@@ -10,7 +10,7 @@ Deep Scan starts up to three ClamAV processes in sequence. It checks system conf
 
 For an installer image, verify the publisher's signed checksum for the exact snapshot before comparing the digest under **Vault → Calculate / Verify SHA-256**. File identity and malware coverage are separate results. A checksum match cannot clear a scan limitation.
 
-New signed baselines use the RC9-compatible startup inventory shape. Scan-only gap lookup tables stay in the report. Entries, recorded observation failures and incomplete-coverage warnings remain in the reference. Previously signed files stay unchanged. RC17 accepts earlier supported signed references. A legacy snapshot without v2 startup evidence cannot establish a new startup comparison. Keep original references and public keys separate and verify their source.
+New signed baselines use the RC9-compatible startup inventory shape. Scan-only gap lookup tables stay in the report. Entries, recorded observation failures and incomplete-coverage warnings remain in the reference. Previously signed files stay unchanged. RC18 accepts earlier supported signed references. A legacy snapshot without v2 startup evidence cannot establish a new startup comparison. Keep original references and public keys separate and verify their source.
 
 ## Deep Scan timing and coverage
 
@@ -102,7 +102,7 @@ of sender identity.
 
 ## Administrator-protected configuration integrity
 
-RC17 disables Protected Integrity. Do not install the administrator helper for this candidate.
+RC18 disables Protected Integrity. Do not install the administrator helper for this candidate.
 
 - The desktop application remains unprivileged.
 - Authorization is handled by the system's Polkit mechanism.
@@ -133,7 +133,7 @@ A compromised operating system can falsify collected evidence.
 
 ### Helper-enabled builds only
 
-These controls are disabled in RC17.
+These controls are disabled in RC18.
 
 1. Run a normal device scan.
 2. Open Audit and select Run Protected Integrity.

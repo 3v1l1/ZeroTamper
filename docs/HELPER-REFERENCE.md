@@ -2,7 +2,7 @@
 
 ## Live administrator audits
 
-> **Maintainer reference for helper-enabled builds only.** RC17 blocks live audits even with a matching helper. Skip these installation instructions and return to the [README](../README.md).
+> **Maintainer reference for helper-enabled builds only.** RC18 blocks live audits even with a matching helper. Skip these installation instructions and return to the [README](../README.md).
 
 The GUI remains unprivileged. Manual Lynis/AIDE imports still work. Live audits require a working desktop polkit agent, `pkexec`, system-installed tools, and the separate fixed-command helper. **The instructions below are for maintainers and authorized validation only.** Do not run the GUI with sudo. Live audits do not request passwordless access, repair files or update the AIDE reference. Third-party engines and their administrator-controlled configuration must be trusted; network isolation is not enforced. The helper uses a private temporary directory, a single-run lock, a ten-minute engine timeout and a cancellation pipe. The unprivileged client enforces a combined authorization and execution deadline of 12 minutes for external audit engines and 3 minutes for protected integrity collection. Cancellation closes the helper input pipe and uses bounded process cleanup. If termination cannot be confirmed, the application reports a warning and rejects incomplete evidence. Dismiss any remaining desktop authentication prompt manually.
 
