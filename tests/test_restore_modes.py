@@ -33,3 +33,34 @@ class RestorePermissions(unittest.TestCase):
                 for path in [root, *root.rglob("*")]:
                     self.assertEqual(stat.S_IMODE(path.stat().st_mode),
                                      0o700 if path.is_dir() else 0o600, path)
+
+    def test_private_restore_including_staging(self):
+        from zerotamper.archive import restore_folder
+        from zerotamper.crypto_common import protected_output
+
+        def produce(out):
+            with tarfile.open(fileobj=out, mode="w:gz") as tar:
+                folder = tarfile.TarInfo("root")
+                folder.type = tarfile.DIRTYPE
+                tar.addfile(folder)
+                entry = tarfile.TarInfo("root/nested/data")
+                entry.size = 1
+                tar.addfile(entry, io.BytesIO(b"x"))
+
+        def decrypt(args, archive, **kwargs):
+            protected_output(archive, produce)
+            self.assertEqual(stat.S_IMODE(archive.stat().st_mode), 0o600)
+
+        for mask in (0o277, 0o777):
+            with self.subTest(mask=mask), tempfile.TemporaryDirectory() as tmp:
+                target = Path(tmp) / "result"
+                previous = os.umask(mask)
+                try:
+                    restore_folder([], target, source=None, vault_crypt=decrypt)
+                finally:
+                    os.umask(previous)
+                self.assertEqual(list(Path(tmp).iterdir()), [target])
+                self.assertEqual((target / "nested/data").read_bytes(), b"x")
+                for path in [target, *target.rglob("*")]:
+                    self.assertEqual(stat.S_IMODE(path.stat().st_mode),
+                                     0o700 if path.is_dir() else 0o600)

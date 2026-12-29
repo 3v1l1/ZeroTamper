@@ -149,6 +149,11 @@ class DesktopChecks(unittest.TestCase):
         self.assert_signing_blocked(report)
 
     def test_lost_alert_evidence_blocks_signing(self):
-        report = self.run_scan(scan_clamav=Mock(side_effect=MemoryError()))
-        report.pop("startup_reference_failed")
+        def startup(snapshot, *args):
+            snapshot["persistence_v2"] = {"entries": []}
+            return scanner.finding("Startup persistence inventory", "INFO", "collected")
+
+        report = self.run_scan(collect_startup_persistence=startup,
+                               scan_clamav=Mock(side_effect=MemoryError()))
+        self.assertFalse(report.get("startup_reference_failed"))
         self.assert_signing_blocked(report)

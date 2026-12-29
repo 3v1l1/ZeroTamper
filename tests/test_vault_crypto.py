@@ -34,6 +34,12 @@ class VaultFixtures:
 
 
 
+    def assert_no_output(self):
+        self.assertFalse(self.restored.exists())
+        self.assertEqual(
+            list(self.root.glob(".zerotamper-*")), []
+        )
+
 class VaultValidation(VaultFixtures, unittest.TestCase):
     def test_short_passphrase_rejected(self):
         with self.assertRaises(ValueError):
@@ -107,12 +113,6 @@ class VaultCryptoTests(VaultFixtures, unittest.TestCase):
             encrypt=False,
         )
 
-    def assert_no_output(self):
-        self.assertFalse(self.restored.exists())
-        self.assertEqual(
-            list(self.root.glob(".zerotamper-*")), []
-        )
-
     def test_key_encryption_roundtrip(self):
         self.encrypt_key()
         self.decrypt_key(self.identity)
@@ -168,46 +168,6 @@ class VaultCryptoTests(VaultFixtures, unittest.TestCase):
 
         self.assert_no_output()
 
-    def test_passphrase_roundtrip(self):
-        vault_crypt(
-            [self.age, "-p"],
-            self.encrypted,
-            source=self.original,
-            password=self.password,
-        )
-
-        vault_crypt(
-            [self.age, "-d"],
-            self.restored,
-            source=self.encrypted,
-            password=self.password,
-            encrypt=False,
-        )
-
-        self.assertEqual(
-            self.original.read_bytes(),
-            self.restored.read_bytes()
-        )
-
-    def test_wrong_passphrase_rejected(self):
-        vault_crypt(
-            [self.age, "-p"],
-            self.encrypted,
-            source=self.original,
-            password=self.password,
-        )
-
-        with self.assertRaises(RuntimeError):
-            vault_crypt(
-                [self.age, "-d"],
-                self.restored,
-                source=self.encrypted,
-                password="Incorrect-test-passphrase",
-                encrypt=False,
-            )
-
-        self.assert_no_output()
-
     def test_folder_encryption_roundtrip(self):
         folder = self.root / "folder"
         folder.mkdir()
@@ -255,6 +215,55 @@ class VaultCryptoTests(VaultFixtures, unittest.TestCase):
         self.assertEqual(
             self.restored.read_bytes(), payload
         )
+
+
+
+class PassphraseTests(VaultFixtures, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        require_age("age")
+        cls.age = age_command("age")
+
+    def test_passphrase_roundtrip(self):
+        vault_crypt(
+            [self.age, "-p"],
+            self.encrypted,
+            source=self.original,
+            password=self.password,
+        )
+
+        vault_crypt(
+            [self.age, "-d"],
+            self.restored,
+            source=self.encrypted,
+            password=self.password,
+            encrypt=False,
+        )
+
+        self.assertEqual(
+            self.original.read_bytes(),
+            self.restored.read_bytes()
+        )
+
+    def test_wrong_passphrase_rejected(self):
+        vault_crypt(
+            [self.age, "-p"],
+            self.encrypted,
+            source=self.original,
+            password=self.password,
+        )
+
+        with self.assertRaises(RuntimeError):
+            vault_crypt(
+                [self.age, "-d"],
+                self.restored,
+                source=self.encrypted,
+                password="Incorrect-test-passphrase",
+                encrypt=False,
+            )
+
+        self.assert_no_output()
+
 
 if __name__ == "__main__":
     unittest.main()

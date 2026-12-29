@@ -93,7 +93,7 @@ jobs:
       - name: Require validation coverage without age
         if: matrix.age == 'absent'
         run: |
-          for test in short_passphrase_rejected control_characters_rejected insufficient_disk_rejected_before_decryption insecure_identity_permissions_rejected encryption_does_not_overwrite; do
+          for test in identity_inputs_without_engine short_passphrase_rejected control_characters_rejected insufficient_disk_rejected_before_decryption insecure_identity_permissions_rejected encryption_does_not_overwrite; do
             grep -E "^test_${test} .* \.\.\. ok$" "$RUNNER_TEMP/tests.log"
           done
 

@@ -102,6 +102,21 @@ class ExecutionSecurityTests(unittest.TestCase):
         )
 
 
+class IdentityInputTests(unittest.TestCase):
+    def test_identity_inputs_without_engine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            identity = Path(tmp) / "identity"
+            identity.write_bytes(b"plaintext")
+            identity.chmod(0o600)
+            with self.assertRaises(ValueError):
+                app.protected_age_identity(identity)
+            identity.write_bytes(b"age-encryption.org/v1\n")
+            link = Path(tmp) / "linked"
+            link.symlink_to(identity)
+            with self.assertRaises((ValueError, OSError)):
+                app.protected_age_identity(link)
+
+
 class IdentityExecutionSecurityTests(unittest.TestCase):
 
     password = "Disposable-H3-Test-2026"
