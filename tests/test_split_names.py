@@ -22,7 +22,7 @@ sys.exit(bool(hits))
 
 
 class SplitNames(unittest.TestCase):
-    def check(self, make_name, file_target=False):
+    def check(self, make_name, file_target=False, expected_alerts=1):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
             sample = root / make_name(root)
@@ -40,7 +40,7 @@ class SplitNames(unittest.TestCase):
             self.assertEqual(row['status'], 'DETECTED')
             self.assertTrue(row['coverage_incomplete'])
             self.assertEqual(row['alert_examples'],
-                             ["'[filename unavailable]': 'ZT.Marker' FOUND"])
+                             ["'[filename unavailable]': 'ZT.Marker' FOUND"] * expected_alerts)
 
             for view in (beginner_view(row), finding_view(row)):
                 self.assertIn('filename unavailable', str(view['evidence']))
@@ -70,6 +70,31 @@ class SplitNames(unittest.TestCase):
         self.assertIn('/d/normal', first)
         self.assertIn('filename unavailable', second)
 
+    def test_late_file_keeps_detection_without_confirming_path(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+
+            def launch(args, **kw):
+                # The coverage walk has finished by the time the engine starts.
+                (root / 'late.txt').write_bytes(b'zt-marker')
+                return subprocess.Popen([sys.executable, '-c', ENGINE, *args[1:]], **kw)
+
+            with patch('zerotamper.clamav_freshness.probe_database_freshness',
+                       return_value=('fresh', 'ok')):
+                row = malware.scan_clamav(
+                    [root], lambda: False, lambda _: None, 60,
+                    mode='Custom', find_executable=lambda _: 'clamscan', trusted_popen=launch)
+            self.assertEqual(row['status'], 'DETECTED')
+            self.assertTrue(row['clamav_run']['signature_alert'])
+            sample, = row['alert_examples']
+            self.assertTrue(sample.startswith('Unverified path'))
+            self.assertIn('late.txt', sample)
+            self.assertIn('ZT.Marker', sample)
+            self.assertIn(sample, row['detail'])
+            for view in (beginner_view(row), finding_view(row)):
+                self.assertIn(sample, view['evidence'])
+                self.assertIn('independently', view['action'])
+
     def test_trailing_newline(self):
         self.check(lambda root: 'marker\n')
 
@@ -78,6 +103,10 @@ class SplitNames(unittest.TestCase):
 
     def test_directory_newline_forging_an_absolute_path(self):
         self.check(lambda root: 'x\n/usr/bin/bash')
+
+    def test_split_alert_with_trailing_carriage_return(self):
+        self.check(lambda root: "folder\n/example/report: ZT.Marker FOUND\r\nmarker",
+                   expected_alerts=2)
 
     def test_file_target(self):
         self.check(lambda root: 'big\nholiday.mp4', file_target=True)
