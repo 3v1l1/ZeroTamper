@@ -54,6 +54,18 @@ class DashboardGuiTests(unittest.TestCase):
         self.assertIn('timed out', self.w.heading.text())
         self.assertEqual(self.w.metrics['unchecked'].text(), '1')
 
+    def test_timeout_with_alert_retains_priority(self):
+        for status, title in [('REVIEW', 'Review recommended'), ('DETECTED', 'Detections found')]:
+            with self.subTest(status=status):
+                row = dict(name='ClamAV malware scan', status=status, detail='Time limit reached.',
+                           coverage_incomplete=True, clamav_run={'outcome': 'timeout'})
+                self.w.finished_scan({'scan_mode': 'Deep', 'findings': [row]})
+                self.assertEqual(self.w.heading.text(), title)
+                self.assertIn('Timed out', self.w.status.text())
+                self.assertIn('timed out', self.w.dash_status.text())
+                self.assertIn('timed out', self.w.activity[-1])
+                self.assertIn('timed out', self.w.home_result_title.text())
+
     def test_chart_filters_and_reset(self):
         self.w.finished_scan({'findings':[{'name':'Lynis security audit','status':'REVIEW','detail':'raw text'},{'name':'AIDE file integrity','status':'NOT CHECKED','detail':'not run'}]})
         self.assertEqual(self.w.metrics['unchecked'].text(),'1'); self.assertEqual(self.w.overview.bar.value(),50)

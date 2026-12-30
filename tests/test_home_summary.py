@@ -10,6 +10,17 @@ REPORT={'scan_mode':'Quick','completed_at':'2026-12-20T20:04:27+00:00','findings
 ]}
 
 class HomeSummaryTests(unittest.TestCase):
+    def test_timeout_preserves_alert_and_incomplete_title(self):
+        from zerotamper.dashboard_reasons import result_label
+        for status, label in [('REVIEW', 'Review'), ('DETECTED', 'Detection')]:
+            with self.subTest(status=status):
+                row = dict(name='ClamAV malware scan', status=status, coverage_incomplete=True,
+                           clamav_run={'outcome': 'timeout'})
+                report = dict(REPORT, findings=[row])
+                self.assertIn('ClamAV timed out', home_scan_summary(report)['title'])
+                self.assertEqual(result_label(row, ''), label + ' • incomplete')
+                self.assertEqual(home_scan_summary(dict(report, cancelled=True))['title'], 'Scan cancelled')
+
     def test_completion(self):
         result=home_scan_summary(REPORT)
         self.assertEqual(result['title'],'Scan completed')
