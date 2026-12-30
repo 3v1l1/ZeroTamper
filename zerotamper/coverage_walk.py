@@ -1,4 +1,5 @@
 """Metadata-only walk for content ClamAV would skip without saying so."""
+import errno
 import os
 import stat
 import time
@@ -10,7 +11,7 @@ SAMPLE_LIMIT = 10
 
 
 def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_error,
-                  observe_path=None):
+                  observe_path=None, on_denied_open=None):
     """Return (subvolume_targets, problem_count, problem_samples).
 
     Never follows symlinks and never opens regular files. Excluded mount points
@@ -49,8 +50,14 @@ def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_er
         path, device, inode = stack.pop()
         try:
             fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-        except OSError:
-            problem(path, "directory unreadable or changed")
+        except OSError as exc:
+            # Only a denial opening the directory, never a partial listing.
+            if exc.errno in (errno.EACCES, errno.EPERM):
+                if on_denied_open is not None:
+                    on_denied_open()
+                problem(path, "directory access denied")
+            else:
+                problem(path, "directory unreadable or changed")
             continue
         try:
             opened = os.fstat(fd)

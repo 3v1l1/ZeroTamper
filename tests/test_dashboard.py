@@ -45,6 +45,15 @@ class DashboardGuiTests(unittest.TestCase):
         from zerotamper.__main__ import Window
         self.w=Window()
     def tearDown(self): self.w.close()
+    def test_timeout_without_alert_remains_unchecked(self):
+        row = dict(name='ClamAV malware scan', status='NOT CHECKED', detail='Time limit reached.',
+                   coverage_incomplete=True, clamav_run={'outcome': 'timeout'})
+        self.w.finished_scan({'scan_mode': 'Deep', 'findings': [row]})
+        self.assertIn('Timed out • incomplete', self.w.tree.topLevelItem(0).text(1))
+        self.assertIn('ClamAV scan incomplete', self.w.status.text())
+        self.assertIn('timed out', self.w.heading.text())
+        self.assertEqual(self.w.metrics['unchecked'].text(), '1')
+
     def test_chart_filters_and_reset(self):
         self.w.finished_scan({'findings':[{'name':'Lynis security audit','status':'REVIEW','detail':'raw text'},{'name':'AIDE file integrity','status':'NOT CHECKED','detail':'not run'}]})
         self.assertEqual(self.w.metrics['unchecked'].text(),'1'); self.assertEqual(self.w.overview.bar.value(),50)

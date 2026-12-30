@@ -45,9 +45,18 @@ FRESHNESS = {
 }
 
 
+def unchecked_timeout(row):
+    run = row.get("clamav_run")
+    return (row.get("name") == "ClamAV malware scan"
+            and row.get("status") == "NOT CHECKED"
+            and isinstance(run, dict) and run.get("outcome") == "timeout")
+
+
 def coverage_reason(row):
     if row.get("status") != "NOT CHECKED":
         return None
+    if unchecked_timeout(row):
+        return "Timed out • incomplete"
     name = row.get("name")
     detail = str(row.get("detail") or "").strip()
     if name in ("Rootkit screening", "Administrator protected integrity") and detail == PENDING[name]:
@@ -87,6 +96,8 @@ def coverage_reason(row):
 
 
 def incomplete_clamav(row):
+    if unchecked_timeout(row):
+        return True
     return (row.get("name") == "ClamAV malware scan"
             and row.get("coverage_incomplete") is True
             and row.get("status") in ("DETECTED", "REVIEW"))
@@ -96,6 +107,8 @@ def result_label(row, default):
     if row.get("audit_retry_incomplete") is True and row.get("previous_audit"):
         return {"REVIEW":"Previous review", "DETECTED":"Previous detection",
                 "NOT CHECKED":"Retry incomplete"}.get(row.get("status"),default)
+    if unchecked_timeout(row):
+        return coverage_reason(row)
     if incomplete_clamav(row):
         run = row.get("clamav_run")
         if (isinstance(run, dict) and row.get("status") == "REVIEW"
@@ -128,7 +141,8 @@ def coverage_summary(rows):
     parts = []
     for key, label in (("Needs baseline","need a baseline"),("Deep Scan only","Deep Scan only"),
                        ("Audit required","require Audit"), ("Disabled","disabled"),
-                       ("Partial check","partial"),("Not checked","other")):
+                       ("Partial check","partial"), ("Timed out • incomplete","timed out"),
+                       ("Not checked","other")):
         if counts[key]:
             if counts[key] == 1:
                 label = {"need a baseline":"needs a baseline","require Audit":"requires Audit"}.get(label,label)

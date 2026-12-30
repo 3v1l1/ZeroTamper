@@ -31,6 +31,19 @@ class RealEngine(unittest.TestCase):
             return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode='Custom',
                                        find_executable=shutil.which, trusted_popen=launch)
 
+    @unittest.skipIf(os.geteuid() == 0, 'requires unprivileged directory access')
+    def test_unreadable_sibling_keeps_labelled_path(self):
+        (self.root / 'ordinary.txt').write_bytes(MARKER)
+        closed = self.root / 'restricted'
+        closed.mkdir(mode=0)
+        self.addCleanup(closed.chmod, 0o700)
+        result = self.scan()
+        self.assertEqual(result['status'], 'DETECTED')
+        self.assertTrue(result['coverage_incomplete'])
+        self.assertTrue(result['clamav_run']['walk_incomplete'])
+        self.assertIn('Unverified path', result['alert_examples'][0])
+        self.assertIn('ordinary.txt', result['alert_examples'][0])
+
     def test_unusual_filename_retains_detection(self):
         (self.root / 'marker\n').write_bytes(MARKER)
         result = self.scan()

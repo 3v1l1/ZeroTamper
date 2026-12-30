@@ -844,8 +844,11 @@ class Window(QWidget):
         self.metrics['unchecked'].setText(str(count['NOT CHECKED'])); self.metrics['info'].setText(str(count['INFO'])); self.overview.set_rows(rows)
         self.compact_coverage.setText(f"{len(rows)-count['NOT CHECKED']} of {len(rows)} checks with results  •  {count['NOT CHECKED']} not checked")
         status = f"Completed · {report.get('scan_mode','Device')} scan · {count['NOT CHECKED']} not checked · {count['INFO']} informational · {len(rows)} total checks"
-        from .dashboard_reasons import incomplete_clamav
-        if any(map(incomplete_clamav, rows)):
+        from .dashboard_reasons import incomplete_clamav, unchecked_timeout
+        timeout = any(map(unchecked_timeout, rows))
+        if timeout:
+            status = 'ClamAV scan incomplete • Timed out · ' + status.removeprefix('Completed · ')
+        elif any(map(incomplete_clamav, rows)):
             status = 'ClamAV scan incomplete • ' + status
         if report.get('cancelled') is True:
             self.home_scan_phase = 'cancelled'
@@ -854,6 +857,7 @@ class Window(QWidget):
                              'detected' if count['DETECTED'] else 'review')
         elif count['DETECTED']: self.set_summary('Detections found',status,'detected')
         elif count['REVIEW']: self.set_summary('Review recommended',status,'review')
+        elif timeout: self.set_summary('ClamAV timed out · incomplete',status,'review')
         elif count['NOT CHECKED'] or count['INFO'] or not rows: self.set_summary('Scan complete · limited coverage',status,'review')
         else: self.set_summary('No findings in completed checks',status,'clear')
         self.results_hint.setText(f"{report.get('scan_mode','Device')} scan · {len(rows)} checks reported · select a row for evidence")
@@ -867,7 +871,10 @@ class Window(QWidget):
         self.filter_findings()
         if record_scan:
             c=counts_for(rows); self.scan_history.append((report.get('scan_mode','Device'),len(rows)-c['unchecked'],c['review']+c['detected']))
-            self.scan_history=self.scan_history[-7:]; self.activity.append(report.get('scan_mode','Device')+' scan completed'); self.activity=self.activity[-20:]
+            self.scan_history=self.scan_history[-7:]
+            event = ' scan · ClamAV timed out' if timeout else ' scan completed'
+            self.activity.append(report.get('scan_mode','Device') + event)
+            self.activity=self.activity[-20:]
         self.refresh_workspace()
     METRIC_FILTERS={'clear':5,'review':1,'detected':2,'unchecked':3,'info':4}
     def select_metric(self,key):
