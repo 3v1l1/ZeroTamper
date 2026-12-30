@@ -30,6 +30,24 @@ class AlertRecovery(unittest.TestCase):
         self.assertTrue(row["coverage_incomplete"])
         self.assertIn("marker.bin", row["alert_examples"][0])
 
+    def test_reported_hit_without_record_blocks_signing(self):
+        def capture(child, output, *args):
+            output.write(SUMMARY)
+            return 1, None
+        row = self.run_engine(capture)
+        self.assertEqual(row["status"], "REVIEW")
+        self.assertTrue(row["alert_evidence_failed"])
+        self.assertTrue(row["coverage_incomplete"])
+
+    def test_output_ceiling_blocks_signing(self):
+        def capture(child, output, *args):
+            output.write(b"padding\n")
+            return 0, None
+        with patch.object(m, "CLAMAV_OUTPUT_LIMIT", 8):
+            row = self.run_engine(capture)
+        self.assertTrue(row["alert_evidence_failed"])
+        self.assertTrue(row["coverage_incomplete"])
+
     def test_capture_exception(self):
         def fail(child, output, *args):
             output.write(HIT)

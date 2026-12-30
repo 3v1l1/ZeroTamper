@@ -9,7 +9,8 @@ PENDING_LIMIT = 8192
 SAMPLE_LIMIT = 10
 
 
-def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_error):
+def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_error,
+                  observe_path=None):
     """Return (subvolume_targets, problem_count, problem_samples).
 
     Never follows symlinks and never opens regular files. Excluded mount points
@@ -59,6 +60,7 @@ def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_er
             if not os.access(".", os.X_OK, dir_fd=fd):
                 problem(path, "directory is not searchable")
                 continue
+            overflow = False
             with os.scandir(fd) as listing:
                 for count, entry in enumerate(listing):
                     if not count % 256:
@@ -68,6 +70,8 @@ def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_er
                             problem(path, "coverage check reached its time limit")
                             return extra, problems, samples
                     child = path.rstrip("/") + "/" + entry.name
+                    if observe_path is not None and "\n" in child:
+                        observe_path(child)
                     if len(os.fsencode(child)) >= PATH_LIMIT:
                         problem(child, "path too long for the scanner")
                         continue
@@ -107,8 +111,10 @@ def walk_coverage(targets, excluded, is_btrfs, *, cancelled, deadline, cancel_er
                             problem(child, "unexplained filesystem boundary")
                             continue
                     if len(stack) >= PENDING_LIMIT:
-                        problem(path, "coverage check reached its pending directory limit")
-                        return extra, problems, samples
+                        if not overflow:
+                            problem(path, "coverage check reached its pending directory limit")
+                            overflow = True
+                        continue
                     stack.append((child, info.st_dev, info.st_ino))
         except OSError:
             problem(path, "directory listing interrupted")

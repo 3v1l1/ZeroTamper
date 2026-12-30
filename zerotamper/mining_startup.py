@@ -32,12 +32,15 @@ WRAPPERS = {
     b"command": ((), (b"-v", b"-V"), 0),
     b"timeout": ((b"-s", b"--signal", b"-k", b"--kill-after"), (), 1),
 }
+KEYWORDS = {b"do", b"then", b"else", b"elif", b"if", b"while", b"until", b"!", b"{"}
 ASSIGNMENT = re.compile(rb"^[a-zA-Z_][a-zA-Z0-9_]*=")
 
 
 def _program_index(args):
     """Index of the word a shell segment would launch, or None."""
     j = 0
+    while j < len(args) and args[j] in KEYWORDS:
+        j += 1
     while j < len(args):
         word = args[j]
         if ASSIGNMENT.match(word) or word.startswith(b"-"):
