@@ -149,6 +149,24 @@ class DesktopChecks(unittest.TestCase):
         key.assert_not_called()
         sign.assert_not_called()
 
+    def test_incomplete_detection_stops_before_key_selection(self):
+        from zerotamper import malware
+
+        def capture(child, output, cancelled, timeout):
+            output.write(b"/d/marker\n: ZT.Marker FOUND\n")
+            return 1, None
+
+        with patch.object(malware, "_capture_clamav", capture), patch(
+                "zerotamper.clamav_freshness.probe_database_freshness",
+                return_value=("fresh", "ok")), patch("subprocess.Popen") as launch:
+            finding = malware.scan_clamav(
+                ["/file"], lambda: False, lambda _: None, 30,
+                find_executable=lambda _: "/fake", trusted_popen=launch)
+        self.assertEqual(finding["status"], "DETECTED")
+        self.assertTrue(finding["coverage_incomplete"])
+        self.assertTrue(finding["clamav_run"]["signature_alert"])
+        self.assert_signing_blocked({"findings": [finding], "snapshot": {}})
+
     def test_failed_startup_blocks_signing_without_active_reference(self):
         report = self.run_scan(scan_clamav=Mock(return_value=scanner.finding(
             "ClamAV malware scan", "NO FINDING", "ok")))

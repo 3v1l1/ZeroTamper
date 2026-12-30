@@ -53,7 +53,7 @@ class Reasons(unittest.TestCase):
 
     def run_scan(self,level,hit=False):
         def launch(args,**kwargs):
-            output="fixture: Win.Test.EICAR_HDB-1 FOUND\n----------- SCAN SUMMARY -----------\nScanned files: 1\nInfected files: 1" if hit else "----------- SCAN SUMMARY -----------\nScanned files: 1\nInfected files: 0"
+            output="/fixture: Win.Test.EICAR_HDB-1 FOUND\n----------- SCAN SUMMARY -----------\nScanned files: 1\nInfected files: 1" if hit else "----------- SCAN SUMMARY -----------\nScanned files: 1\nInfected files: 0"
             return subprocess.Popen([sys.executable,"-c",f"print({output!r}); raise SystemExit({int(hit)})"],**kwargs)
         with patch("zerotamper.clamav_freshness.probe_database_freshness",return_value=(level,"test database")):
             from pathlib import Path

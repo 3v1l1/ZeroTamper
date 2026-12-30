@@ -31,6 +31,27 @@ class RealEngine(unittest.TestCase):
             return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode='Custom',
                                        find_executable=shutil.which, trusted_popen=launch)
 
+    def test_unusual_filename_retains_detection(self):
+        (self.root / 'marker\n').write_bytes(MARKER)
+        result = self.scan()
+        self.assertEqual(result['status'], 'DETECTED')
+        self.assertTrue(result['clamav_run']['signature_alert'])
+        self.assertIn('ZT.Marker', str(result['alert_examples']))
+
+    def test_embedded_newline_is_not_attributed(self):
+        for name, fragment in [('invo\nice.pdf', 'ice.pdf'), ('x\n/usr/bin/bash', '/usr/bin/bash')]:
+            with self.subTest(name=name):
+                shutil.rmtree(self.root)
+                marker = self.root / name
+                marker.parent.mkdir(parents=True)
+                marker.write_bytes(MARKER)
+                result = self.scan()
+                self.assertEqual(result['status'], 'DETECTED')
+                self.assertTrue(result['coverage_incomplete'])
+                alert, = result['alert_examples']
+                self.assertTrue(alert.startswith("'[filename unavailable]': 'ZT.Marker"), alert)
+                self.assertNotIn(fragment, result['detail'])
+
     def test_deep_directories(self):
         for depth in (14, 15, 25, 40):
             with self.subTest(depth):

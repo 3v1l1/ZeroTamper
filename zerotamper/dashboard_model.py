@@ -738,6 +738,9 @@ def finding_view(row, scope=''):
     elif status == 'NOT CHECKED' and name in AUDIT_GUIDANCE:
         action = AUDIT_GUIDANCE[name]
     else: action=ACTIONS.get(name,'Review the original evidence before acting.')
+    if name == 'ClamAV malware scan' and row.get('alert_path_withheld'):
+        action = ('ClamAV could not reliably identify every filename. Verify the affected files '
+                  'independently before moving or deleting anything.')
     return {'summary':summary,'stats':stats,'evidence':evidence,'why':why,'action':action}
 
 
@@ -948,6 +951,9 @@ def beginner_view(row, scope=''):
                 action += ' Check which inspection limit prevented full coverage before rescanning.'
     if name == 'ClamAV malware scan' and status == 'NO FINDING':
         action += ' Oversized archive members can be skipped without a warning.'
+    if name == 'ClamAV malware scan' and row.get('alert_path_withheld'):
+        action = ('ClamAV could not reliably identify every filename. Verify the affected files '
+                  'independently before moving or deleting anything.')
     return dict(technical, summary=result, verdict=verdict, meaning=meaning, action=action, evidence=facts)
 
 def review_overview(rows):
