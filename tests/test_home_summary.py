@@ -21,6 +21,19 @@ class HomeSummaryTests(unittest.TestCase):
                 self.assertEqual(result_label(row, ''), label + ' • incomplete')
                 self.assertEqual(home_scan_summary(dict(report, cancelled=True))['title'], 'Scan cancelled')
 
+    def test_interruption_is_not_completion(self):
+        from test_rc6_clamav import scan, HIT
+        from zerotamper.dashboard_reasons import result_label
+        for data, code, failure in [(b'', -9, None), (HIT, -15, None), (b'', 2, 'Capture failed')]:
+            with self.subTest(code=code):
+                row = scan(data, code, failure)
+                report = dict(REPORT, findings=[row])
+                self.assertIn('interrupted', home_scan_summary(report)['title'])
+                self.assertEqual(row['status'], 'DETECTED' if data else 'NOT CHECKED')
+                expected = 'Detection • incomplete' if data else 'Interrupted • incomplete'
+                self.assertEqual(result_label(row, ''), expected)
+                self.assertEqual(home_scan_summary(dict(report, cancelled=True))['title'], 'Scan cancelled')
+
     def test_completion(self):
         result=home_scan_summary(REPORT)
         self.assertEqual(result['title'],'Scan completed')
