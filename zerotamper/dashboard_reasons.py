@@ -45,11 +45,14 @@ FRESHNESS = {
 }
 
 
-def unchecked_timeout(row):
+def clamav_timed_out(row):
     run = row.get("clamav_run")
     return (row.get("name") == "ClamAV malware scan"
-            and row.get("status") == "NOT CHECKED"
             and isinstance(run, dict) and run.get("outcome") == "timeout")
+
+
+def unchecked_timeout(row):
+    return row.get("status") == "NOT CHECKED" and clamav_timed_out(row)
 
 
 def coverage_reason(row):

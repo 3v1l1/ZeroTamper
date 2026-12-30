@@ -1,7 +1,7 @@
 """Presentation only: no scans, inference of compromise, or report mutation."""
 import re
 from collections import Counter
-from .dashboard_reasons import PENDING as AUDIT_GUIDANCE, unchecked_timeout
+from .dashboard_reasons import PENDING as AUDIT_GUIDANCE, clamav_timed_out
 
 GROUPS = (
     ('clear','No finding / change','#49eeb9'),
@@ -786,7 +786,7 @@ def home_scan_summary(report, phase='idle'):
     else:
         next_step='Review the evidence and scan scope. A completed scan is not proof of security.'
         color='#49eeb9'
-    title = 'Scan incomplete · ClamAV timed out' if any(map(unchecked_timeout, rows)) else 'Scan completed'
+    title = 'Scan incomplete · ClamAV timed out' if any(map(clamav_timed_out, rows)) else 'Scan completed'
     return dict(title=title, message=f"{report.get('scan_mode','Device')} scan · {completed} of {total} checks with results", timestamp=stamp, counts=c, next_step=next_step,color=color)
 
 # Beginner explanations are presentation only. Never turn an indicator into a verdict.

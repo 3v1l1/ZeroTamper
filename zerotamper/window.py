@@ -426,9 +426,16 @@ class Window(QWidget):
         self.chart_button.setToolTip(self.compact_coverage.text())
         report=self.report; rows=report['findings'] if report is not None else []; c=counts_for(rows)
         self.dash_heading.setText(self.heading.text() if report is not None else 'No current results')
-        self.dash_status.setText((f"{home_scan_summary(report)['message']} · Completed: {home_scan_summary(report)['timestamp']}") if report is not None else self.heading.text()+' • '+self.status.text())
-        if report and report.get('cancelled') is True:
-            self.dash_status.setText(home_scan_summary(report)['message'])
+        from .dashboard_reasons import clamav_timed_out
+        if report is None:
+            self.dash_status.setText(self.heading.text()+' • '+self.status.text())
+        else:
+            summary = home_scan_summary(report)
+            message = summary['message']
+            if report.get('cancelled') is not True:
+                event = 'ClamAV timed out · Report' if any(map(clamav_timed_out, rows)) else 'Completed'
+                message += f" · {event}: {summary['timestamp']}"
+            self.dash_status.setText(message)
         self.dash_export.setEnabled(report is not None and not (self.worker and self.worker.isRunning()))
         self.review_button.setEnabled(bool(c['review'])); self.detection_button.setEnabled(bool(c['detected'])); self.dash_priority.setEnabled(report is not None and bool(c['detected'] or c['review'] or c['unchecked']))
         from .dashboard_reasons import coverage_summary, result_label, incomplete_clamav
@@ -844,8 +851,8 @@ class Window(QWidget):
         self.metrics['unchecked'].setText(str(count['NOT CHECKED'])); self.metrics['info'].setText(str(count['INFO'])); self.overview.set_rows(rows)
         self.compact_coverage.setText(f"{len(rows)-count['NOT CHECKED']} of {len(rows)} checks with results  •  {count['NOT CHECKED']} not checked")
         status = f"Completed · {report.get('scan_mode','Device')} scan · {count['NOT CHECKED']} not checked · {count['INFO']} informational · {len(rows)} total checks"
-        from .dashboard_reasons import incomplete_clamav, unchecked_timeout
-        timeout = any(map(unchecked_timeout, rows))
+        from .dashboard_reasons import incomplete_clamav, clamav_timed_out
+        timeout = any(map(clamav_timed_out, rows))
         if timeout:
             status = 'ClamAV scan incomplete • Timed out · ' + status.removeprefix('Completed · ')
         elif any(map(incomplete_clamav, rows)):
