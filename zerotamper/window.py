@@ -426,14 +426,15 @@ class Window(QWidget):
         self.chart_button.setToolTip(self.compact_coverage.text())
         report=self.report; rows=report['findings'] if report is not None else []; c=counts_for(rows)
         self.dash_heading.setText(self.heading.text() if report is not None else 'No current results')
-        from .dashboard_reasons import clamav_timed_out
+        from .dashboard_reasons import scan_stop
         if report is None:
             self.dash_status.setText(self.heading.text()+' • '+self.status.text())
         else:
             summary = home_scan_summary(report)
             message = summary['message']
             if report.get('cancelled') is not True:
-                event = 'ClamAV timed out · Report' if any(map(clamav_timed_out, rows)) else 'Completed'
+                stop = scan_stop(rows)
+                event = f'ClamAV {stop} · Report' if stop else 'Completed'
                 message += f" · {event}: {summary['timestamp']}"
             self.dash_status.setText(message)
         self.dash_export.setEnabled(report is not None and not (self.worker and self.worker.isRunning()))
@@ -851,10 +852,10 @@ class Window(QWidget):
         self.metrics['unchecked'].setText(str(count['NOT CHECKED'])); self.metrics['info'].setText(str(count['INFO'])); self.overview.set_rows(rows)
         self.compact_coverage.setText(f"{len(rows)-count['NOT CHECKED']} of {len(rows)} checks with results  •  {count['NOT CHECKED']} not checked")
         status = f"Completed · {report.get('scan_mode','Device')} scan · {count['NOT CHECKED']} not checked · {count['INFO']} informational · {len(rows)} total checks"
-        from .dashboard_reasons import incomplete_clamav, clamav_timed_out
-        timeout = any(map(clamav_timed_out, rows))
-        if timeout:
-            status = 'ClamAV scan incomplete • Timed out · ' + status.removeprefix('Completed · ')
+        from .dashboard_reasons import incomplete_clamav, scan_stop
+        stop = scan_stop(rows)
+        if stop:
+            status = f'ClamAV scan incomplete • {stop.capitalize()} · ' + status.removeprefix('Completed · ')
         elif any(map(incomplete_clamav, rows)):
             status = 'ClamAV scan incomplete • ' + status
         if report.get('cancelled') is True:
@@ -864,7 +865,7 @@ class Window(QWidget):
                              'detected' if count['DETECTED'] else 'review')
         elif count['DETECTED']: self.set_summary('Detections found',status,'detected')
         elif count['REVIEW']: self.set_summary('Review recommended',status,'review')
-        elif timeout: self.set_summary('ClamAV timed out · incomplete',status,'review')
+        elif stop: self.set_summary(f'ClamAV {stop} · incomplete',status,'review')
         elif count['NOT CHECKED'] or count['INFO'] or not rows: self.set_summary('Scan complete · limited coverage',status,'review')
         else: self.set_summary('No findings in completed checks',status,'clear')
         self.results_hint.setText(f"{report.get('scan_mode','Device')} scan · {len(rows)} checks reported · select a row for evidence")
@@ -879,7 +880,7 @@ class Window(QWidget):
         if record_scan:
             c=counts_for(rows); self.scan_history.append((report.get('scan_mode','Device'),len(rows)-c['unchecked'],c['review']+c['detected']))
             self.scan_history=self.scan_history[-7:]
-            event = ' scan · ClamAV timed out' if timeout else ' scan completed'
+            event = f' scan · ClamAV {stop}' if stop else ' scan completed'
             self.activity.append(report.get('scan_mode','Device') + event)
             self.activity=self.activity[-20:]
         self.refresh_workspace()

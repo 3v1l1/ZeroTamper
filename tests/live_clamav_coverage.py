@@ -44,6 +44,22 @@ class RealEngine(unittest.TestCase):
         self.assertIn('Unverified path', result['alert_examples'][0])
         self.assertIn('ordinary.txt', result['alert_examples'][0])
 
+    @unittest.skipIf(os.geteuid() == 0, 'requires unprivileged directory access')
+    def test_twenty_markers_beside_denied_directory(self):
+        closed = self.root / 'restricted'
+        closed.mkdir(mode=0)
+        self.addCleanup(closed.chmod, 0o700)
+        for i in range(20):
+            (self.root / f'marker-{i}.txt').write_bytes(MARKER)
+        result = self.scan()
+        self.assertEqual(result['status'], 'DETECTED')
+        self.assertTrue(result['coverage_incomplete'])
+        self.assertIn('Raw output withheld', result['detail'])
+        self.assertEqual(result['alert_record_counts']['signature'], 20)
+        self.assertEqual(len(result['alert_examples']), 3)
+        for i in range(20):
+            self.assertIn(f'marker-{i}.txt', result['detail'])
+
     def test_unusual_filename_retains_detection(self):
         (self.root / 'marker\n').write_bytes(MARKER)
         result = self.scan()

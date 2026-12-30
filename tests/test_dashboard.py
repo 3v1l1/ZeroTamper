@@ -66,6 +66,19 @@ class DashboardGuiTests(unittest.TestCase):
                 self.assertIn('timed out', self.w.activity[-1])
                 self.assertIn('timed out', self.w.home_result_title.text())
 
+    def test_interruption_is_visible_across_the_window(self):
+        for status, title in [('NOT CHECKED', 'interrupted'), ('REVIEW', 'Review recommended'),
+                              ('DETECTED', 'Detections found')]:
+            with self.subTest(status=status):
+                row = dict(name='ClamAV malware scan', status=status, detail='Scanner stopped.',
+                           coverage_incomplete=True, clamav_run={'outcome': 'interrupted'})
+                self.w.finished_scan({'scan_mode': 'Deep', 'findings': [row]})
+                self.assertIn(title, self.w.heading.text())
+                for value in (self.w.activity[-1], self.w.home_result_title.text(),
+                              self.w.dash_status.text(), self.w.status.text()):
+                    self.assertIn('interrupted', value.lower())
+                    self.assertNotIn('completed', value.lower())
+
     def test_chart_filters_and_reset(self):
         self.w.finished_scan({'findings':[{'name':'Lynis security audit','status':'REVIEW','detail':'raw text'},{'name':'AIDE file integrity','status':'NOT CHECKED','detail':'not run'}]})
         self.assertEqual(self.w.metrics['unchecked'].text(),'1'); self.assertEqual(self.w.overview.bar.value(),50)

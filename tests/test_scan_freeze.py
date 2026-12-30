@@ -13,12 +13,15 @@ from zerotamper.dashboard_reasons import coverage_summary, result_label, incompl
 
 
 class DirectoryGaps(unittest.TestCase):
-    def scan(self, errors, ambiguous=False):
+    def scan(self, errors, ambiguous=False, count=1):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             normal = root / 'ordinary.txt'
             normal.touch()
             paths = [normal]
+            for i in range(1, count):
+                paths.append(root / f'file-{i}.txt')
+                paths[-1].touch()
             if ambiguous:
                 other = root / 'split\n/example.txt'
                 other.parent.mkdir()
@@ -36,7 +39,7 @@ class DirectoryGaps(unittest.TestCase):
 
             def launch(args, **kwargs):
                 script = ("import sys; [print(p + ': Marker FOUND') for p in sys.argv[1:]];"
-                          "print('Scanned files: 2'); print('Infected files:',len(sys.argv)-1);sys.exit(1)")
+                          "print('Scanned files:',len(sys.argv)-1); print('Infected files:',len(sys.argv)-1);sys.exit(1)")
                 return subprocess.Popen([sys.executable, '-c', script, *paths], **kwargs)
 
             with patch('os.open', open_dir), patch(
@@ -48,6 +51,17 @@ class DirectoryGaps(unittest.TestCase):
             self.assertTrue(row['clamav_run']['walk_incomplete'])
             self.assertTrue(row['clamav_run']['signature_alert'])
             return row
+
+    def test_twenty_alerts_with_denied_directory(self):
+        from zerotamper.dashboard_model import beginner_view, finding_view
+        row = self.scan([errno.EACCES], count=20)
+        self.assertIn('Raw output withheld', row['detail'])
+        self.assertEqual(len(row['alert_examples']), 3)
+        self.assertEqual(row['detail'].count('Unverified path'), 20)
+        self.assertIn('file-19.txt', row['detail'])
+        self.assertEqual(row['alert_record_counts']['signature'], 20)
+        for view in (beginner_view, finding_view):
+            self.assertIn('3 of 20', ' '.join(view(row)['evidence']))
 
     def test_permission_denials_keep_unverified_sample(self):
         row = self.scan([errno.EACCES, errno.EPERM] * 6)
@@ -68,6 +82,22 @@ class DirectoryGaps(unittest.TestCase):
 
 
 class TimeoutPresentation(unittest.TestCase):
+    def test_process_killed_without_summary(self):
+        from zerotamper.dashboard_model import home_scan_summary
+
+        def launch(args, **kwargs):
+            return subprocess.Popen([sys.executable, '-c',
+                                     'import os, signal; os.kill(os.getpid(), signal.SIGTERM)'], **kwargs)
+
+        with tempfile.TemporaryDirectory() as tmp, patch(
+                'zerotamper.clamav_freshness.probe_database_freshness', return_value=('fresh', 'ok')):
+            row = malware.scan_clamav([Path(tmp)], lambda: False, lambda _: None, 60, mode='Custom',
+                                      find_executable=lambda _: 'clamscan', trusted_popen=launch)
+        self.assertEqual(row['status'], 'NOT CHECKED')
+        self.assertTrue(row['coverage_incomplete'])
+        self.assertIn('interrupted', home_scan_summary({'findings': [row]})['title'])
+        self.assertEqual(coverage_summary([row]), '1 interrupted')
+
     def test_timeout_without_alert(self):
         row = dict(name='ClamAV malware scan', status='NOT CHECKED', coverage_incomplete=True,
                    clamav_run={'outcome': 'timeout'})

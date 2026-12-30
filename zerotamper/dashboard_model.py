@@ -1,7 +1,7 @@
 """Presentation only: no scans, inference of compromise, or report mutation."""
 import re
 from collections import Counter
-from .dashboard_reasons import PENDING as AUDIT_GUIDANCE, clamav_timed_out
+from .dashboard_reasons import PENDING as AUDIT_GUIDANCE, scan_stop
 
 GROUPS = (
     ('clear','No finding / change','#49eeb9'),
@@ -728,6 +728,12 @@ def finding_view(row, scope=''):
         alerts = row.get('alert_examples')
         if isinstance(alerts, list) and (run.get('signature_alert') or run.get('heuristic_alert')):
             evidence.extend(line[:4096] for line in alerts[:6] if isinstance(line, str) and line.strip())
+            counts = row.get('alert_record_counts')
+            if isinstance(counts, dict):
+                totals = [counts.get(k) for k in ('signature', 'heuristic')]
+                if all(type(n) is int and 0 <= n < 2**31 for n in totals) and sum(totals) > len(evidence):
+                    evidence.insert(0, f'Showing {len(evidence)} of {sum(totals)} captured signature and '
+                                    'heuristic records. See original evidence for a larger sample.')
         # Older reports only have the original bounded samples in detail.
         if not evidence and (run.get('signature_alert') or run.get('heuristic_alert')):
             evidence.extend(line.strip()[:4096] for line in detail.splitlines()[:4] if line.strip())
@@ -786,7 +792,8 @@ def home_scan_summary(report, phase='idle'):
     else:
         next_step='Review the evidence and scan scope. A completed scan is not proof of security.'
         color='#49eeb9'
-    title = 'Scan incomplete · ClamAV timed out' if any(map(clamav_timed_out, rows)) else 'Scan completed'
+    stop = scan_stop(rows)
+    title = f'Scan incomplete · ClamAV {stop}' if stop else 'Scan completed'
     return dict(title=title, message=f"{report.get('scan_mode','Device')} scan · {completed} of {total} checks with results", timestamp=stamp, counts=c, next_step=next_step,color=color)
 
 # Beginner explanations are presentation only. Never turn an indicator into a verdict.
