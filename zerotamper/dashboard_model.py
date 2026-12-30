@@ -461,6 +461,15 @@ def clamav_explanation(row):
     return ' '.join(parts)
 
 
+def _clamav_path_guidance(row, action):
+    if row.get('alert_path_withheld'):
+        return ('ClamAV could not reliably identify every filename. Verify the affected files '
+                'independently before moving or deleting anything.')
+    if row.get('alert_examples') or row.get('oversized_examples'):
+        return 'Reported paths are unverified. Verify files independently before acting. ' + action
+    return action
+
+
 def finding_view(row, scope=''):
     name=row.get('name','Security check'); status=row.get('status','NOT CHECKED'); detail=str(row.get('detail',''))
     summary=STATUS_SUMMARIES.get(status,STATUS_SUMMARIES['NOT CHECKED']); evidence=[]; stats=[]
@@ -730,7 +739,7 @@ def finding_view(row, scope=''):
                     continue
                 size = sample.get('bytes_before_scan')
                 suffix = f' ({size:,} bytes before scanning)' if type(size) is int and 0 <= size < 2**64 else ''
-                evidence.append('Not fully scanned • file size limit • ' + sample['name'][:320] + suffix)
+                evidence.append('Not fully scanned • file size limit • Unverified filename • ' + sample['name'][:320] + suffix)
     if not evidence:
         evidence=[s.strip()[:220] for s in detail.splitlines() if s.strip()][:3]
     if not evidence: evidence=['No additional evidence available.']
@@ -738,9 +747,8 @@ def finding_view(row, scope=''):
     elif status == 'NOT CHECKED' and name in AUDIT_GUIDANCE:
         action = AUDIT_GUIDANCE[name]
     else: action=ACTIONS.get(name,'Review the original evidence before acting.')
-    if name == 'ClamAV malware scan' and row.get('alert_path_withheld'):
-        action = ('ClamAV could not reliably identify every filename. Verify the affected files '
-                  'independently before moving or deleting anything.')
+    if name == 'ClamAV malware scan':
+        action = _clamav_path_guidance(row, action)
     return {'summary':summary,'stats':stats,'evidence':evidence,'why':why,'action':action}
 
 
@@ -917,7 +925,7 @@ def beginner_view(row, scope=''):
         facts=technical['evidence']+[ 'Some checks may be skipped; a compromised OS can conceal evidence.' ]
     elif name=='ClamAV malware scan':
         metrics=dict(technical['stats']); result='ClamAV reported '+metrics.get('Infected files','an unknown number of')+' infected file(s) in '+metrics.get('Files scanned','an unspecified number of')+' scanned files.'
-        if status=='DETECTED': action='Avoid opening the flagged file. Inspect its path and detection name in technical evidence; if you suspect compromise, isolate the device from the network and seek trusted incident-response help. Do not automatically delete evidence.'
+        if status=='DETECTED': action='Avoid opening suspicious files. If you suspect compromise, isolate the device from the network and seek trusted incident-response help. Do not automatically delete evidence.'
     elif status in ('INFO','NO FINDING','NO CHANGE'):
         action='No immediate corrective action is indicated by this result alone. '+action
         if name not in ('Listening network sockets','Connected USB devices','Recent recorded logins'):
@@ -951,9 +959,8 @@ def beginner_view(row, scope=''):
                 action += ' Check which inspection limit prevented full coverage before rescanning.'
     if name == 'ClamAV malware scan' and status == 'NO FINDING':
         action += ' Oversized archive members can be skipped without a warning.'
-    if name == 'ClamAV malware scan' and row.get('alert_path_withheld'):
-        action = ('ClamAV could not reliably identify every filename. Verify the affected files '
-                  'independently before moving or deleting anything.')
+    if name == 'ClamAV malware scan':
+        action = _clamav_path_guidance(row, action)
     return dict(technical, summary=result, verdict=verdict, meaning=meaning, action=action, evidence=facts)
 
 def review_overview(rows):
