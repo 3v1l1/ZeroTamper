@@ -7,6 +7,7 @@
 Use the exact evaluation archive and its separately supplied SHA-256. The archive is unsigned. Never reuse a previous archive digest. The helper signature covers only its own manifest.
 
 - [ ] Check the exact archive and record its digest, source commit and test environment.
+- [ ] Verify the final archive contains LICENSE, LICENSES/GPL-3.txt, LICENSES/LGPL-3.txt and THIRD_PARTY_NOTICES.md. After each wheel update, regenerate the wheel manifest and ELF inventory and review the notices.
 - [ ] Run the regression suite and both installer scripts with approved wheels.
 - [ ] On a test desktop, run Quick Scan and confirm Audit offers only Lynis and AIDE imports.
 - [ ] Verify cancellation, retained alerts, encrypted report round-trip and restored permissions.

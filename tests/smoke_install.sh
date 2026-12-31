@@ -20,6 +20,10 @@ echo "PASS: All application modules installed correctly"
 
 cmp "$src/LICENSE" "$app/LICENSE"
 cmp "$src/THIRD_PARTY_NOTICES.md" "$app/THIRD_PARTY_NOTICES.md"
+for license in LGPL-3 GPL-3; do
+    test -s "$app/LICENSES/$license.txt"
+    cmp "$src/LICENSES/$license.txt" "$app/LICENSES/$license.txt"
+done
 echo "PASS: Licensing documents installed correctly"
 
 echo "===== GUI STARTUP ====="
