@@ -15,7 +15,7 @@ ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entr
 
 ## Start here
 
-You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [known limitations](CHANGELOG.md).
+You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [draft beta notes and known limitations](CHANGELOG.md).
 
 1. [Check requirements and install packages](docs/USER-GUIDE.md#what-to-install-first) with zypper, dnf, apt or pacman.
 2. [Check available tools](docs/CHECK-TOOLS.md) and update ClamAV signatures before malware scans.

@@ -107,7 +107,7 @@ tar -xzf "$archive" -C "$work" &&
 cd "$work"/ZeroTamper-*/ && bash install.sh
 ```
 
-If ZeroTamper is installed, compare the sidebar version with the archive version. Skip installation if it matches. For an older version, use a separate test account. The installer preserves existing installations and shortcuts.
+Different builds can share a sidebar version. If ZeroTamper is already installed, use a fresh test account for the verified archive. The installer refuses to overwrite an existing installation or shortcut.
 
 ### 3. Run and review
 
@@ -151,7 +151,7 @@ Select a row under **Security Checks**. The details explain what happened and wh
 
 ### Detection
 
-Start with the flagged path and signature name. Avoid opening the file while you investigate. When a detection and an oversized file appear together, check which name belongs to the signature. ZeroTamper does not automatically quarantine or delete files.
+Read the signature and check the coverage details. Counts refer to alert records. One file can trigger several alerts and the list may show only a sample. Paths can be unverified or withheld. Verify the file independently before acting. ZeroTamper never quarantines or deletes it automatically.
 
 ### Review needed
 
@@ -159,7 +159,7 @@ A reported change, unusual setting or inspection limit deserves attention. For e
 
 ### Not checked
 
-A check without a verdict provides no assurance. **Needs baseline** requires a trusted comparison. **Deep Scan only** requires a broader scan. **Audit required** indicates that an external report can be imported. **Disabled** means the check cannot run in this build.
+A **Partial check** ran but left gaps. A check without a verdict provides no assurance. **Needs baseline** requires a trusted comparison. **Deep Scan only** requires a broader scan. **Audit required** indicates that an external report can be imported. **Disabled** means the check cannot run in this build.
 
 ### No finding, no change or information
 
@@ -185,7 +185,7 @@ Open **Baseline → Load signed baseline**. Select the signed file and its trust
 
 Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
 
-This build blocks signing after cancellation, a detection, failed device or startup collection, or unreadable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
+This build blocks signing after cancellation, a detection, failed device or startup collection, a failed malware check or unverifiable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
 
 ### Save and reopen a private report
 

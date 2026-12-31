@@ -8,12 +8,12 @@ Directory scans spend up to one quarter of the engine budget checking directory 
 
 Mount tables are snapshots. ZeroTamper compares the covering and nested mounts at the beginning and end of the scan. Changes that occur and revert between observations can go unnoticed. Files can also change during the scan. ClamAV skips symbolic links and cannot inspect password-protected archive contents without credentials.
 
-Startup checks cover selected locations. They do not inventory the current user's crontab through `crontab -l`, Fish conf.d scripts, user D-Bus services, Bash logout hooks or KDE autostart scripts. Static command matching cannot interpret every shell construct.
+Startup checks cover selected locations. The startup inventory does not run `crontab -l`. The separate mining startup check can inspect an accessible personal cron spool file. The inventory omits Fish conf.d scripts, user D-Bus services, Bash logout hooks and KDE autostart scripts. Static command matching cannot interpret every shell construct.
 
 
 Deep Scan starts up to three ClamAV processes in sequence. It checks system configuration and binary directories first, temporary storage next, then the remaining targets. Each phase shares the remaining time equally with later phases. Unused time rolls forward. If one phase times out, the next can still run. A large directory can still delay other directories within its phase. The overall time and output limits remain in effect. Retry individual paths in Custom Scan.
 
-**Review • not fully scanned** means an engine limit prevented complete inspection. Look under ClamAV details for up to five reported oversized names and, for directly selected files, the size observed before scanning when available. Names come from scanner output. Inspect original evidence privately before taking action. A file size limit alone does not establish an infection. Other errors can coexist with that limit. ClamAV 1.5.5 can report a size alert and an error for the same file, even when it scans zero bytes. A scan of multiple files may have unrelated errors.
+**Review • not fully scanned** means an engine limit prevented complete inspection. Look under ClamAV details for up to five reported oversized names and, for directly selected files, the size observed before scanning when available. The dashboard shows a sample. Original evidence can include more records, but the number captured can exceed the number shown. Repeated records can refer to the same file. Scanner paths are unverified and ambiguous names may be withheld. Verify each file independently before acting. A file size limit alone does not establish an infection. Other errors can coexist with that limit. ClamAV 1.5.5 can report a size alert and an error for the same file, even when it scans zero bytes. A scan of multiple files may have unrelated errors.
 
 For an installer image, verify the publisher's signed checksum for the exact snapshot before comparing the digest under **Vault → Calculate / Verify SHA-256**. File identity and malware coverage are separate results. A checksum match cannot clear a scan limitation.
 
@@ -267,9 +267,9 @@ In **Settings → ClamAV automatic updates**, confirm the system-wide change to 
 
 If ClamAV reports an alert and incomplete coverage, inspect the alert first. The JSON finding carries `coverage_incomplete` alongside its status. Check the reason in the evidence and rescan affected files after addressing the limitation.
 
-## Rootkit screening interpretation
+## Rootkit screening in helper-enabled builds only
 
-Run chkrootkit from **Audit** through the administrator-authorized helper. Investigate reported indicators, including possible installations, packet sniffers and hidden process counts. A legitimate network service may trigger a packet sniffer warning.
+This evaluation build disables live chkrootkit screening. **Audit** supports importing historical Lynis and AIDE reports only. The following guidance applies to results from helper-enabled builds. Investigate reported indicators, including possible installations, packet sniffers and hidden process counts. A legitimate network service may trigger a packet sniffer warning.
 
 ZeroTamper distinguishes:
 
@@ -292,7 +292,9 @@ A compromised operating system can conceal evidence.
 Zero indicators do not establish absence of rootkits.
 No automatic remediation or file deletion is performed.
 
-## AIDE reference integrity and signed baseline protection
+## AIDE reference integrity in helper-enabled builds
+
+This build imports historical AIDE reports only. Live reference checks and enrollment described below require a helper-enabled build.
 
 ZeroTamper measures SHA-256 fingerprints of the administrator-owned
 AIDE configuration and reference database before and after live checks.
