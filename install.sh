@@ -55,6 +55,13 @@ done
 install -m 700 -- "$src/launch.sh" "$src/uninstall.sh" "$app/"
 install -m 600 -- "$src/requirements.txt" "$app/requirements.txt"
 install -m 600 -- "$src/LICENSE" "$src/THIRD_PARTY_NOTICES.md" "$app/"
+mkdir -- "$app/LICENSES"
+for license in LGPL-3 GPL-3; do
+    file="$src/LICENSES/$license.txt"
+    [[ -f "$file" && ! -L "$file" && -s "$file" ]] || { echo "Missing or invalid license: $license" >&2; exit 1; }
+    install -m 600 -- "$file" "$app/LICENSES/"
+done
+printf 'Qt, PySide6 and Shiboken use LGPLv3. See %s/THIRD_PARTY_NOTICES.md and LICENSES/.\n' "$app"
 python3 -m venv "$app/.venv"
 pip_source=(--index-url https://pypi.org/simple)
 

@@ -11,6 +11,8 @@ ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entr
 
 *Test session on openSUSE Tumbleweed. A detection in one check can appear alongside incomplete coverage in others. The screenshots show earlier builds and may differ from the current interface.*
 
+**Qt licensing** — ZeroTamper uses Qt Core, GUI and Widgets through PySide6 and Shiboken under LGPLv3. See the [library notices and replacement instructions](THIRD_PARTY_NOTICES.md), [LGPLv3](LICENSES/LGPL-3.txt) and [GPLv3](LICENSES/GPL-3.txt).
+
 ## Start here
 
 You can run a first scan without a baseline. If you are reviewing the source, see the [test instructions](#tests) and [known limitations](CHANGELOG.md).
