@@ -45,6 +45,33 @@ assert_no_installation() {
     echo "PASS: No partial installation remains"
 }
 
+echo "===== INTERRUPTED INSTALLATION ====="
+
+# Interrupt the installer after it has copied files, without racing a real pip download.
+mkdir "$lab/shim"
+cat > "$lab/shim/python3" <<'SHIM'
+#!/usr/bin/env bash
+if [[ $1 == -m && $2 == venv ]]; then
+    test -s "$XDG_DATA_HOME/zerotamper/LICENSE" || exit 1
+    touch "$XDG_DATA_HOME/reached-venv"
+    kill -s "$TEST_SIGNAL" "$PPID"
+    exit 0
+fi
+exec "$REAL_PYTHON" "$@"
+SHIM
+chmod 700 "$lab/shim/python3"
+real_python=$(command -v python3)
+for pair in HUP:129 INT:130 TERM:143; do
+    data="$lab/signal-${pair%:*}"
+    status=0
+    PATH="$lab/shim:$PATH" REAL_PYTHON="$real_python" TEST_SIGNAL="${pair%:*}" \
+        XDG_DATA_HOME="$data" bash "$src/install.sh" > "$data.log" 2>&1 || status=$?
+    test -f "$data/reached-venv"
+    test "$status" -eq "${pair#*:}"
+    assert_no_installation "$data"
+    echo "PASS: ${pair%:*} cleaned up with status $status"
+done
+
 echo "===== MISSING WHEELHOUSE ====="
 
 expect_failure \
