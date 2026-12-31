@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-### Public beta preview · draft
+### v0.9.0-beta.1 · draft
 
-ZeroTamper is available for local evaluation on openSUSE Tumbleweed x86_64. Other distributions are experimental. No public beta has been released.
+The beta targets openSUSE Tumbleweed x86_64. Other distributions are experimental. No beta has been released. Qt 6.12.1 blocks startup. The application reports version `0.9.0b1`.
 
-Use a fresh test account and the [archive verification instructions](docs/USER-GUIDE.md#your-first-scan). Multiple builds can share the same version label. Record the source commit or archive digest with any [tester feedback](docs/TESTER-FEEDBACK.md). Report security concerns [privately](SECURITY.md).
+Once a validated archive is available, use a fresh test account and the [archive verification instructions](docs/USER-GUIDE.md#your-first-scan). Multiple builds can share the same version label. Record the source commit or archive digest with any [tester feedback](docs/TESTER-FEEDBACK.md). Report security concerns [privately](SECURITY.md).
 
 ### Scan results
 

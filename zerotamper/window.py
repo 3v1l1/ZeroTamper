@@ -790,7 +790,7 @@ class Window(QWidget):
             item=self.tree.topLevelItem(i); item.setText(1,'○  Not checked'); item.setData(0,Qt.ItemDataRole.UserRole,{'name':item.text(0),'status':'NOT CHECKED','detail':'Scan cancelled. No completed verdict.'})
         self.filter_findings(); self.show_detail(self.tree.currentItem(),None)
     def show_about(self):
-        QMessageBox.information(self,'About ZeroTamper',f'ZeroTamper UI {DISPLAY_VERSION} • release candidate\nTrust nothing. Verify everything.\n\nLocal read-only security checks. No telemetry or automatic remediation. Ed25519 baseline signatures; no hardware attestation or guaranteed full-device coverage. A clean scan is not proof of security.')
+        QMessageBox.information(self,'About ZeroTamper',f'ZeroTamper {DISPLAY_VERSION}\nTrust nothing. Verify everything.\n\nLocal read-only security checks. No telemetry or automatic remediation. Ed25519 baseline signatures; no hardware attestation or guaranteed full-device coverage. A clean scan is not proof of security.')
 
     def set_summary(self, heading, status, state='ready'):
         self.heading.setText(heading); self.status.setText(status); self.shield.set_state(state)

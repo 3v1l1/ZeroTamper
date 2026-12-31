@@ -15,7 +15,10 @@ if [[ -z "$py" ]]; then
     exit 2
 fi
 version=$("$py" -c 'from zerotamper import __version__; print(__version__)')
-[[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+(rc[0-9]+)?$ ]] || exit 2
+[[ $version =~ ^[0-9]+[.][0-9]+[.][0-9]+((rc|b)[0-9]+)?$ ]] || {
+    echo "Invalid ZeroTamper version. Use X.Y.Z, X.Y.ZbN or X.Y.ZrcN." >&2
+    exit 2
+}
 log=$(mktemp "$HOME/ZeroTamper-$version-tests.XXXXXXXX")
 echo "Full log saved at $log"
 echo "Using $py"

@@ -1,10 +1,10 @@
 # ZeroTamper release checklist
 
-**Local evaluation only · 29 December 2026**
+**v0.9.0-beta.1 · Unreleased · Startup blocked with the current Qt pins**
 
 ## Build under test
 
-Use the exact evaluation archive and its separately supplied SHA-256. The archive is unsigned. Never reuse a previous archive digest. The helper signature covers only its own manifest.
+Record the exact candidate archive and its separately supplied SHA-256. Confirm the UI shows `v0.9.0-beta.1` and the report records `0.9.0b1`. Never reuse a previous archive digest. The helper signature covers only its own manifest.
 
 - [ ] Check the exact archive and record its digest, source commit and test environment.
 - [ ] Verify the final archive contains LICENSE, LICENSES/GPL-3.txt, LICENSES/LGPL-3.txt and THIRD_PARTY_NOTICES.md. After each wheel update, regenerate the wheel manifest and ELF inventory and review the notices.

@@ -1,6 +1,6 @@
 # Reporting a security issue
 
-ZeroTamper is in development. Use this build for local evaluation on a test system. No production release is supported yet.
+ZeroTamper v0.9.0-beta.1 is unreleased. Startup is blocked with the current Qt pins. No production release is supported yet.
 
 ## Report privately
 

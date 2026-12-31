@@ -5,7 +5,7 @@
 ZeroTamper is an offline-first Python and Qt desktop app. It checks startup entries, compares selected files against a signed baseline and runs on-demand ClamAV scans. The dashboard separates detections from checks that could not finish.
 
 > [!WARNING]
-> **Development build · Local evaluation only.** The [Qt dependency](#security-and-dependencies) blocks a public beta. Use a test system, run as an ordinary user and leave the administrator helper disabled.
+> **v0.9.0-beta.1 · Unreleased.** The [Qt dependency](#security-and-dependencies) blocks startup and release. Do not install this preview. Keep the administrator helper disabled.
 
 ![Custom scan dashboard showing one ClamAV detection and 16 checks without a verdict](docs/images/scan-dashboard.webp)
 
@@ -26,6 +26,8 @@ You can run a first scan without a baseline. If you are reviewing the source, se
 The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux are experimental. Fedora setup instructions are included, but its package integrity profile is pending.
 
 ## Install
+
+These instructions are for a future validated archive. The current installer can finish with Qt 6.12.1, but the beta will refuse to launch. Wait for the reviewed dependency update and signed archive. The desktop shows `v0.9.0-beta.1` and reports record `0.9.0b1`.
 
 The pinned installer requires a Linux x86_64 desktop with glibc 2.34 or newer and CPython 3.10–3.15 with venv and pip. From this directory run `bash install.sh` as your regular user. The installer downloads PySide6 from the Python package index into a dedicated virtual environment; no sudo is used. Open ZeroTamper from your application menu. To uninstall, close the app and run `bash uninstall.sh`. Installation uses `$XDG_DATA_HOME/zerotamper` (default `~/.local/share/zerotamper`). The uninstaller removes that directory and its own launcher; store keys, baselines, reports and encrypted files elsewhere. To launch from source instead, create `.venv`, install `requirements.txt`, and run `python -m zerotamper`.
 
@@ -87,7 +89,7 @@ For linting, install `requirements-dev.txt` with `--require-hashes --only-binary
 
 ## Release status
 
-The evaluation archive is unsigned. Compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](CHANGELOG.md).
+There is no signed beta archive yet. When it is available, compare its SHA-256 with the digest provided separately for that exact archive. GitHub-generated downloads have different digests. See the [release checklist](docs/RELEASE-CHECKLIST.md) and [release notes](CHANGELOG.md).
 
 ## License
 

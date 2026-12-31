@@ -1,12 +1,12 @@
 # ZeroTamper user guide
 
-**Development build · Local evaluation only · Linux x86_64**
+**v0.9.0-beta.1 · Unreleased · Linux x86_64**
 
 [Download the PDF](ZeroTamper-User-Guide.pdf)
 
 ## What to install first
 
-Use this build on a trusted test desktop. Public beta is blocked while this build uses Qt 6.12.1. Add the tools for the features you plan to test. ZeroTamper can open without ClamAV or age. [Choose your distribution](#install-packages-for-your-distribution).
+Do not install this preview. Qt 6.12.1 blocks startup. Wait for a signed beta with updated dependencies. ClamAV and age are optional. [Choose your distribution](#install-packages-for-your-distribution).
 
 **Test coverage** — the automated suite runs headlessly on Ubuntu, Debian, Fedora, Arch Linux and openSUSE Tumbleweed. Desktop and hardware support require separate testing.
 
@@ -85,11 +85,11 @@ ZeroTamper checks selected parts of a Linux device for changes and signs of malw
 
 ### Before you start
 
-Use a test account on a trusted desktop. The evaluation archive is unsigned. Qt 6.12.1 has a known font-loading issue (CVE-2026-124650). Avoid untrusted fonts. Keep administrator audits disabled, even if a helper from an earlier build is present.
+These steps are for a future signed beta. This preview cannot start with Qt 6.12.1 (CVE-2026-124650). Use a fresh test account and keep administrator audits disabled.
 
 ### 1. Check the download
 
-Use the maintainer’s evaluation archive. GitHub’s automatic source downloads have different checksums. Compare all 64 characters with the digest supplied independently by the maintainer for this exact archive. Stop if you cannot verify it. A matching digest alone does not identify the publisher.
+Verify the maintainer’s signed manifest first. GitHub’s automatic source downloads have different checksums. Compare all 64 characters with the digest supplied independently by the maintainer for this exact archive. Stop if you cannot verify it. A matching digest alone does not identify the publisher.
 
 ```bash
 cd ~/Downloads &&
