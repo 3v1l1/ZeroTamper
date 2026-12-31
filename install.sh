@@ -47,6 +47,10 @@ mkdir -- "$app"
 desktop_created=0
 cleanup() { local rc=$?; if (( rc != 0 )); then if (( desktop_created )); then rm -f -- "$desktop"; fi; rm -rf -- "$app"; fi; }
 trap cleanup EXIT
+# Route catchable interruptions through the same cleanup as other failures.
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 mkdir -- "$app/zerotamper"
 for f in "$src"/zerotamper/*.py "$src"/zerotamper/zerotamper.svg; do
     [[ -f "$f" && ! -L "$f" ]] || { echo "Invalid application file: $f" >&2; exit 1; }
@@ -98,5 +102,5 @@ DESKTOP
 )
 desktop_created=1
 if command -v desktop-file-validate >/dev/null; then desktop-file-validate "$desktop"; fi
-trap - EXIT
+trap - EXIT HUP INT TERM
 printf '\nInstalled: %s\nOpen ZeroTamper from the application menu.\nDirect launch: %s/launch.sh\n' "$app" "$app"
