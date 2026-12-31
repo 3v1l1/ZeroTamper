@@ -175,21 +175,23 @@ To check the download separately, verify the publisher’s signed checksum for t
 
 ## Baselines, reports and privacy
 
-A signed baseline is a reference for future comparisons. A report records a scan. Encrypting a report protects its contents, while signing a baseline lets the app verify its origin.
+Signing identifies the key used for a baseline. Encryption keeps report contents private.
 
 ### Use an existing reference
 
-Open **Baseline → Load signed baseline**. Select the signed file and its trusted public key. Confirm the key fingerprint through a separate trusted channel. Investigate identity, age and replacement warnings before proceeding. Run a fresh scan after loading.
+Use **Baseline → Load signed baseline** with the file and trusted public key. Verify the fingerprint independently. Resolve identity, age and replacement warnings, then rescan.
 
 ### Create a reference only on a trusted device
 
-Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. After a completed scan, review all findings and choose **Create signed baseline**. Select the signing key and a new destination. Never sign a questionable state just to clear warnings.
+Choose **Baseline → Generate signing key pair**. Protect the private key and keep a backup outside the app folder. Review all findings. Only sign a state you independently trust. Choose **Create signed baseline**, then select the key and a new destination. Keep older signed files intact.
 
-This build blocks signing after cancellation, a detection, failed device or startup collection, a failed malware check or unverifiable ClamAV alert evidence. Investigate the cause and rescan. Keep older signed files intact. Older versions may reject newer references.
+ZeroTamper blocks signing after cancellation, a detection, device or startup collection failure, unverifiable alert evidence or an internal error that stops the malware check.
+
+> A ClamAV timeout, database load failure or interrupted engine can still leave signing available. Review the ClamAV row and coverage before signing, even if Home says “Scan completed”.
 
 ### Save and reopen a private report
 
-Choose **Dashboard → Export report → Encrypt report (.age)**. Use **Passphrase** for yourself or **Public key** for a verified age recipient. Choose an unused filename outside the installation directory. The age tool must be installed.
+With age installed, use **Dashboard → Export report → Encrypt report (.age)**. Choose a passphrase or verified recipient key. Save to a new path outside the app folder.
 
 Use **Vault → Decrypt file** to recover the report to a new filename. Keep the recovered plaintext private. Folder restore uses private permissions (0700 for folders and 0600 for files) and drops executable bits. An encrypted snapshot from Vault does not replace a signed baseline.
 
@@ -197,4 +199,4 @@ Use **Vault → Decrypt file** to recover the report to a new filename. Keep the
 
 Reports can contain usernames, file paths, login history and network addresses. For private feedback, send the app version, scan mode and a redacted example. The optional VirusTotal lookup sends a file hash through your browser after confirmation.
 
-> To uninstall, close ZeroTamper and back up anything you placed inside the app directory. Run **bash uninstall.sh** from the extracted source folder. The installer’s directory and shortcut are removed.
+> To uninstall, close the app and back up the installation folder. Run **bash uninstall.sh** from the extracted source to remove the installation and shortcut.

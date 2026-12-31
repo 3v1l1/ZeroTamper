@@ -29,6 +29,10 @@ The tested desktop is openSUSE Tumbleweed x86_64. Debian, Ubuntu and Arch Linux 
 
 The pinned installer requires a Linux x86_64 desktop with glibc 2.34 or newer and CPython 3.10–3.15 with venv and pip. From this directory run `bash install.sh` as your regular user. The installer downloads PySide6 from the Python package index into a dedicated virtual environment; no sudo is used. Open ZeroTamper from your application menu. To uninstall, close the app and run `bash uninstall.sh`. Installation uses `$XDG_DATA_HOME/zerotamper` (default `~/.local/share/zerotamper`). The uninstaller removes that directory and its own launcher; store keys, baselines, reports and encrypted files elsewhere. To launch from source instead, create `.venv`, install `requirements.txt`, and run `python -m zerotamper`.
 
+### Recover from an interrupted installation
+
+If installation stopped and the uninstaller cannot identify the installation, wait for the installer and pip to exit. Check the installation path above and the desktop shortcut at `$XDG_DATA_HOME/applications/zerotamper.desktop`. When XDG_DATA_HOME is unset or empty, use `~/.local/share`. Only if you can identify a newly created, partial installation, move its directory to an unused backup location. If a shortcut remains, check that it points to that installation before moving it aside too. Keep the backups until you have checked their contents and verified the new installation. If ownership or contents are uncertain, leave the files alone and use a fresh test account.
+
 ## What a scan can tell you
 
 Startup checks retain the 256 KiB lookup budget. When long paths would fill it, the live scan uses fixed-width identifiers to locate gaps without discarding unrelated comparisons. An inaccessible subtree remains uncertain.

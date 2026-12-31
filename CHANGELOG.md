@@ -23,7 +23,8 @@ Use a fresh test account and the [archive verification instructions](docs/USER-G
 
 ### Baselines and recovery
 
-- ZeroTamper blocks baseline signing after failed startup or device collection, a failed malware check, unverifiable alert evidence, cancellation or a detection.
+- ZeroTamper blocks baseline signing after cancellation, a detection, failed device or startup collection, unverifiable ClamAV alert evidence or an internal error that stops the malware check.
+- Incomplete coverage alone does not block signing. Check the ClamAV row for timeouts, database load failures or an interrupted engine before trusting a snapshot.
 - Folder restore creates private directories and files, including when the archive omits parent directory entries.
 - Encrypted report export lets you choose a passphrase or a recipient key and protects existing files.
 
