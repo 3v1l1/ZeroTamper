@@ -23,12 +23,13 @@ class RealEngine(unittest.TestCase):
         self.root = self.base / 'root'
         self.root.mkdir()
 
-    def scan(self):
+    def scan(self, mode="Custom", extended_files=False):
         def launch(args, **kw):
             i = args.index('--')
+            self.scratch = Path(next(a.split('=', 1)[1] for a in args[:i] if a.startswith('--tempdir=')))
             return subprocess.Popen([*args[:i], '-d', str(self.db), *args[i:]], **kw)
         with FRESH:
-            return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode='Custom',
+            return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode=mode, extended_files=extended_files,
                                        find_executable=shutil.which, trusted_popen=launch)
 
     @unittest.skipIf(os.geteuid() == 0, 'requires unprivileged directory access')
@@ -99,6 +100,20 @@ class RealEngine(unittest.TestCase):
         self.addCleanup((self.root / 'x').chmod, 0o700)
         result = self.scan()
         self.assertEqual((result['status'], result['coverage_incomplete']), ('NOT CHECKED', True))
+
+    def test_extended_file_marker(self):
+        # A local, harmless full-file hash beyond the usual 100 MiB limit.
+        path = self.root / 'large.bin'
+        with path.open('wb') as stream:
+            stream.seek(101 * 1024 * 1024)
+            stream.write(MARKER)
+        with path.open('rb') as stream:
+            digest = hashlib.file_digest(stream, 'md5').hexdigest()
+        self.db.write_text(f'{digest}:{path.stat().st_size}:ZT.LargeMarker\n')
+        result = self.scan(mode='Deep', extended_files=True)
+        self.assertEqual(result['status'], 'DETECTED', result['detail'])
+        self.assertTrue(result['clamav_run']['extended_files'])
+        self.assertFalse(self.scratch.exists())
 
     def test_clean_tree_stays_complete(self):
         (self.root / 'ok').write_text('1')

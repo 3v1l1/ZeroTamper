@@ -31,6 +31,26 @@ class SidebarTests(unittest.TestCase):
             self.assertEqual(self.window.stack.currentIndex(),index)
             self.assertTrue(self.window.nav[name].isChecked())
         self.assertIsNone(self.window.worker)
+    def test_extended_scan_preferences(self):
+        w = self.window
+        w.nav['Settings'].click()
+        self.assertFalse(w.pref_extended.isChecked())
+        for minutes in (480, 720):
+            w.pref_deep.setCurrentIndex(w.pref_deep.findData(minutes))
+            w.pref_extended.setChecked(True)
+            w.save_preferences()
+            w.reset_preferences_form()
+            self.assertFalse(w.pref_extended.isChecked())
+            w.show_settings()
+            self.assertTrue(w.pref_extended.isChecked())
+            self.assertEqual(w.pref_deep.currentData(), minutes)
+        w.set_scan_mode('Deep')
+        self.assertIn('extended file limits', w.scope_label.text())
+        w.reset_preferences_form()
+        w.save_preferences()
+        self.assertFalse(w.saved_extended_files())
+        self.assertNotIn('extended file limits', w.scope_label.text())
+
     def test_deep_budget(self):
         self.window.nav['Settings'].click()
         box = self.window.pref_deep
