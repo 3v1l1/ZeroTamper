@@ -10,6 +10,7 @@ Use a fresh test account and the [archive verification instructions](docs/USER-G
 
 ### Scan results
 
+- Deep Scan offers 8-hour and 12-hour budgets and optional larger-file limits. Home follows other top-level targets. The default remains two hours.
 - Home, Dashboard and activity identify ClamAV engine errors and output capture limits. Existing alerts keep priority.
 - Directory scans check for nested Btrfs subvolumes, raise the ClamAV directory depth limit and flag incomplete coverage when mount or access checks fail.
 - Deep Scan keeps discovered subvolumes in the original phase and suppresses misleading partial hit counts beside alerts.

@@ -677,9 +677,14 @@ class Window(QWidget):
         c.addWidget(label('Deep Scan • ClamAV time limit for the next scan'))
         self.pref_deep = QComboBox()
         for minutes in DEEP_MINUTES:
-            self.pref_deep.addItem(f'{minutes} minutes', minutes)
+            self.pref_deep.addItem(f'{minutes} minutes' if minutes < 480 else f'{minutes // 60} hours', minutes)
         self.pref_deep.setCurrentIndex(DEEP_MINUTES.index(DEFAULT_DEEP))
         c.addWidget(self.pref_deep)
+        self.pref_extended = QCheckBox('Deep Scan • inspect larger files (up to 256 MiB)')
+        c.addWidget(self.pref_extended)
+        note = label('Allows up to 512 MiB per input including extracted content. May use more memory, disk and time. Other limits still apply.', 'muted')
+        note.setWordWrap(True)
+        c.addWidget(note)
         c.addWidget(label('Default encryption method')); self.pref_vault=QComboBox(); self.pref_vault.addItems(['Public / private key','Passphrase']); c.addWidget(self.pref_vault)
         note=label('Applied on the next launch. Scans never start automatically; private keys and passphrases are not saved in preferences.','muted'); note.setWordWrap(True); c.addWidget(note); layout.addWidget(card)
         card,c=panel(); c.addWidget(label('02  •  Reports','section')); c.addWidget(label('Default report export folder'))
@@ -699,7 +704,11 @@ class Window(QWidget):
     def saved_deep_minutes(self):
         return deep_minutes(self.settings.value('scan/deep_minutes', str(DEFAULT_DEEP)))
 
+    def saved_extended_files(self):
+        return self.settings.value('scan/extended_files', 'off') == 'on'
+
     def show_settings(self):
+        self.pref_extended.setChecked(self.saved_extended_files())
         self.pref_deep.setCurrentIndex(DEEP_MINUTES.index(self.saved_deep_minutes()))
         default=self.settings.value('scan/default_mode','Quick',type=str)
         self.pref_scan.setCurrentText(default if default in ('Quick','Deep','Custom') else 'Quick')
@@ -711,6 +720,7 @@ class Window(QWidget):
         path=QFileDialog.getExistingDirectory(self,'Choose default report export folder',self.pref_folder.text())
         if path: self.pref_folder.setText(path)
     def reset_preferences_form(self):
+        self.pref_extended.setChecked(False)
         self.pref_deep.setCurrentIndex(DEEP_MINUTES.index(DEFAULT_DEEP))
         self.pref_scan.setCurrentText('Quick'); self.pref_vault.setCurrentIndex(0); self.pref_folder.setText(str(Path.home())); self.pref_online.setChecked(True)
         self.pref_status.setText('Defaults selected. Click Save preferences to apply.')
@@ -718,6 +728,7 @@ class Window(QWidget):
         path=Path(self.pref_folder.text())
         if not path.is_absolute() or not path.is_dir():
             self.pref_status.setText('Choose an existing report folder.'); return
+        self.settings.setValue('scan/extended_files', 'on' if self.pref_extended.isChecked() else 'off')
         self.settings.setValue('scan/deep_minutes', self.pref_deep.currentData())
         self.settings.setValue('scan/default_mode',self.pref_scan.currentText())
         self.settings.setValue('vault/default_mode','Passphrase' if self.pref_vault.currentIndex()==1 else 'Key')
@@ -732,7 +743,10 @@ class Window(QWidget):
         for name,b in self.mode_buttons.items(): b.setChecked(name==mode)
         custom=mode=='Custom'; self.pick_file.setVisible(custom); self.pick_folder.setVisible(custom)
         if mode=='Quick': text='ClamAV • user startup folders, local executables, up to 100 recent files per download folder (7 days)'
-        elif mode=='Deep': text=f'ClamAV • home and selected system folders • {self.saved_deep_minutes()} min engine limit'
+        elif mode=='Deep':
+            text=f'ClamAV • selected system folders and home • {self.saved_deep_minutes()} min engine limit'
+            if self.saved_extended_files():
+                text += ' • extended file limits'
         else: text='Core checks + ClamAV • '+(str(self.custom_target) if self.custom_target else 'choose a file or folder')
         self.scope_label.setText(text)
         if hasattr(self,'report') and self.report is not None:
@@ -816,6 +830,7 @@ class Window(QWidget):
         self.set_summary(self.scan_mode+' scan running','Collecting security evidence…','running')
         self.worker=Worker(self.baseline,target,self.scan_mode,self.baseline_fingerprint,self.baseline_rejected)
         self.worker.deep_minutes = self.saved_deep_minutes()
+        self.worker.extended_files = self.scan_mode == 'Deep' and self.saved_extended_files()
         self.engine_started = None
         self.engine_phase = "ClamAV"
         self.worker.progress.connect(self.show_scan_stage); self.worker.result.connect(self.scan_result_ready); self.worker.cancelled.connect(self.scan_cancelled)

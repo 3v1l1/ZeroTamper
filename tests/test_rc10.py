@@ -100,17 +100,64 @@ class ScanTests(unittest.TestCase):
             return m.scan_clamav([self.item],lambda:False,lambda _:None,mode=mode,timeout=1800,
                 find_executable=lambda _:'mock',trusted_popen=lambda *a,**kw:contextlib.nullcontext())
 
+    def test_extended_limits_require_explicit_deep_opt_in(self):
+        def capture(child, output, cancelled, timeout):
+            output.write(b'----------- SCAN SUMMARY -----------\nScanned files: 1\nInfected files: 0\n')
+            return 0, None
+
+        for mode, setting in [('Deep', True), ('Deep', False), ('Deep', 'on'),
+                              ('Quick', True), ('Custom', True)]:
+            calls = []
+            def launch(args, **kwargs):
+                calls.append(args[:args.index('--')])
+                return contextlib.nullcontext()
+
+            with (self.subTest(mode=mode, setting=setting),
+                  patch.object(m, '_capture_clamav', capture),
+                  patch('zerotamper.clamav_freshness.probe_database_freshness', return_value=('fresh','fresh'))):
+                targets = [self.item, self.root/'second'] if mode == 'Deep' else [self.item]
+                targets[-1].touch()
+                row = m.scan_clamav(targets, lambda: False, lambda _: None, mode=mode,
+                                    extended_files=setting, find_executable=lambda _: 'mock', trusted_popen=launch)
+                enabled = mode == 'Deep' and setting is True
+                self.assertEqual(len(calls), len(targets))
+                for args in calls:
+                    self.assertEqual('--max-filesize=256M' in args, enabled)
+                    self.assertEqual('--max-scansize=512M' in args, enabled)
+                    self.assertIn('--alert-exceeds-max=yes', args)
+                self.assertEqual(row['clamav_run'].get('extended_files', False), enabled)
+                self.assertEqual('256 MiB' in row['detail'], enabled)
+
     def test_same_timeout(self):
         for mode in ('Quick','Custom','Deep',None):
             row=self.scan(mode,timed=True)
             self.assertEqual('Deep Scan' in beginner_view(row)['action'],mode=='Deep')
             self.assertEqual(row['clamav_run']['scan_mode'],mode or 'Unknown')
 
+    def test_deep_linux_phase_order(self):
+        # Build a fixture, then use Linux absolute paths for the real phase classifier.
+        for directory in ('tmp', 'var/tmp', 'home/example', 'etc', 'usr/bin', 'usr/sbin',
+                          'usr/local', 'opt', 'usr/lib', 'boot', 'usr/share'):
+            (self.root / directory).mkdir(parents=True)
+        targets, skipped = m.malware_targets('Deep', home=self.root/'home/example', system_root=self.root)
+        self.assertFalse(skipped)
+        linux = [Path('/') / target.relative_to(self.root) for target in targets]
+        phases = m._phase_targets(linux, ['/usr/lib/snapshot', '/home/example/data'])
+        self.assertEqual([[str(path) for path in group] for group in phases], [
+            ['/etc', '/usr/bin', '/usr/sbin'],
+            ['/tmp', '/var/tmp'],
+            ['/usr/local', '/opt', '/usr/lib', '/boot', '/usr/share', '/home/example',
+             '/usr/lib/snapshot', '/home/example/data'],
+        ])
+
     def test_order(self):
         for directory in ('tmp','var/tmp','home','etc','usr/bin','usr/sbin','usr/local','opt'):
             (self.root/directory).mkdir(parents=True)
         targets,skipped=m.malware_targets('Deep',home=self.root/'home',system_root=self.root)
-        self.assertEqual(targets[:3],[self.root/'tmp',self.root/'var/tmp',self.root/'home'])
+        self.assertEqual(targets[:2],[self.root/'tmp',self.root/'var/tmp'])
+        self.assertEqual(targets[-1], self.root/'home')
+        self.assertEqual(len(targets), 8)
+        self.assertLess(targets.index(self.root/'opt'), targets.index(self.root/'home'))
         self.assertFalse(skipped)
 
     def limit(self):

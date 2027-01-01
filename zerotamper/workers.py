@@ -29,6 +29,7 @@ class Worker(QThread):
     def __init__(self, baseline, target, mode, fingerprint=None, rejected=False):
         super().__init__(); self.baseline=baseline; self.target=target; self.mode=mode; self.fingerprint=fingerprint; self.rejected=rejected
     deep_minutes = DEFAULT_DEEP
+    extended_files = False
     def check_cancel(self):
         if self.isInterruptionRequested(): raise ScanCancelled()
     def stage(self,text):
@@ -83,7 +84,7 @@ class Worker(QThread):
                 targets, skipped = malware_targets(self.mode, self.target)
                 result = scan_clamav(targets, self.isInterruptionRequested, self.progress.emit,
                                      timeout=scan_seconds(self.mode, self.deep_minutes),
-                                     skipped=skipped, mode=self.mode)
+                                     skipped=skipped, mode=self.mode, extended_files=self.extended_files)
             except ScanCancelled:
                 raise
             except Exception as exc:
