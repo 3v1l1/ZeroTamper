@@ -56,6 +56,10 @@ def clamav_stop(row):
     code = run.get("exit_code")
     if outcome == "interrupted" or (outcome == "engine_error" and type(code) is int and code < 0):
         return "interrupted"
+    if outcome == "engine_error":
+        return "engine error"
+    if outcome == "output_limit":
+        return "output limit reached"
     return ""
 
 
@@ -154,7 +158,8 @@ def coverage_summary(rows):
     for key, label in (("Needs baseline","need a baseline"),("Deep Scan only","Deep Scan only"),
                        ("Audit required","require Audit"), ("Disabled","disabled"),
                        ("Partial check","partial"), ("Timed out • incomplete","timed out"),
-                       ("Interrupted • incomplete","interrupted"), ("Not checked","other")):
+                       ("Interrupted • incomplete","interrupted"), ("Engine error • incomplete","engine error"),
+                       ("Output limit reached • incomplete","output limit reached"), ("Not checked","other")):
         if counts[key]:
             if counts[key] == 1:
                 label = {"need a baseline":"needs a baseline","require Audit":"requires Audit"}.get(label,label)

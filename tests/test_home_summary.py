@@ -34,6 +34,25 @@ class HomeSummaryTests(unittest.TestCase):
                 self.assertEqual(result_label(row, ''), expected)
                 self.assertEqual(home_scan_summary(dict(report, cancelled=True))['title'], 'Scan cancelled')
 
+    def test_engine_error_and_output_limit(self):
+        from unittest.mock import patch
+        from test_rc6_clamav import scan, HIT
+        from zerotamper import malware
+        from zerotamper.dashboard_reasons import coverage_summary, result_label
+        error = scan(b'ERROR: Database load failed\n', 2)
+        with patch.object(malware, 'CLAMAV_OUTPUT_LIMIT', len(HIT)):
+            capped = scan(b'x' * len(HIT), -15)
+            detected = scan(HIT, -15)
+        for row, reason in [(error, 'engine error'), (capped, 'output limit reached')]:
+            with self.subTest(reason=reason):
+                self.assertEqual(row['status'], 'NOT CHECKED')
+                self.assertEqual(result_label(row, ''), reason.capitalize() + ' • incomplete')
+                self.assertIn('1 ' + reason, coverage_summary([row]))
+        self.assertEqual(result_label(detected, ''), 'Detection • incomplete')
+        report = dict(REPORT, findings=[detected])
+        self.assertIn('output limit reached', home_scan_summary(report)['title'])
+        self.assertEqual(home_scan_summary(dict(report, cancelled=True))['title'], 'Scan cancelled')
+
     def test_completion(self):
         result=home_scan_summary(REPORT)
         self.assertEqual(result['title'],'Scan completed')

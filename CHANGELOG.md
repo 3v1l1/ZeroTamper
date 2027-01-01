@@ -10,6 +10,7 @@ Use a fresh test account and the [archive verification instructions](docs/USER-G
 
 ### Scan results
 
+- Home, Dashboard and activity identify ClamAV engine errors and output capture limits. Existing alerts keep priority.
 - Directory scans check for nested Btrfs subvolumes, raise the ClamAV directory depth limit and flag incomplete coverage when mount or access checks fail.
 - Deep Scan keeps discovered subvolumes in the original phase and suppresses misleading partial hit counts beside alerts.
 - Startup analysis recognizes more command wrappers and distinguishes common lookup commands from launches.
@@ -36,7 +37,6 @@ The installer includes [third-party notices](THIRD_PARTY_NOTICES.md) and both GN
 
 - The pinned Qt runtime blocks a public release. See the [security policy](SECURITY.md) and [release checklist](docs/RELEASE-CHECKLIST.md).
 - Live administrator audits are disabled. Imported Lynis and AIDE reports describe a previous assessment.
-- Home can still show “Scan completed” after a single-process ClamAV database load failure or when scanner output reaches its capture limit. Check the ClamAV row and coverage details before drawing conclusions.
 - Access restrictions, engine limits and timeouts can leave files unchecked. Review the coverage details before drawing conclusions.
 
 [Earlier build notes and test results](https://github.com/3v1l1/ZeroTamper/blob/802b0ce09c268f73de702610acd8d50101a4dcd4/RELEASE_NOTES.md) remain available in the project history.
