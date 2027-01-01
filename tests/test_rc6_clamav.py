@@ -30,9 +30,9 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(m.scan_seconds('Quick'),300)
 
     def test_safe_choices(self):
-        for minutes in [30,60,120,240]:
+        for minutes in [30,60,120,240,480,720]:
             self.assertEqual(m.scan_seconds('Deep',str(minutes)),minutes*60)
-        for bad in [None,0,-1,'abc',999999]:
+        for bad in [None,0,-1,'abc',481,721,999999]:
             self.assertEqual(m.scan_seconds('Deep',bad),7200)
 
     def test_reproduced_timeout(self):
