@@ -134,6 +134,22 @@ class ScanTests(unittest.TestCase):
             self.assertEqual('Deep Scan' in beginner_view(row)['action'],mode=='Deep')
             self.assertEqual(row['clamav_run']['scan_mode'],mode or 'Unknown')
 
+    def test_deep_linux_phase_order(self):
+        # Build a fixture, then use Linux absolute paths for the real phase classifier.
+        for directory in ('tmp', 'var/tmp', 'home/example', 'etc', 'usr/bin', 'usr/sbin',
+                          'usr/local', 'opt', 'usr/lib', 'boot', 'usr/share'):
+            (self.root / directory).mkdir(parents=True)
+        targets, skipped = m.malware_targets('Deep', home=self.root/'home/example', system_root=self.root)
+        self.assertFalse(skipped)
+        linux = [Path('/') / target.relative_to(self.root) for target in targets]
+        phases = m._phase_targets(linux, ['/usr/lib/snapshot', '/home/example/data'])
+        self.assertEqual([[str(path) for path in group] for group in phases], [
+            ['/etc', '/usr/bin', '/usr/sbin'],
+            ['/tmp', '/var/tmp'],
+            ['/usr/local', '/opt', '/usr/lib', '/boot', '/usr/share', '/home/example',
+             '/usr/lib/snapshot', '/home/example/data'],
+        ])
+
     def test_order(self):
         for directory in ('tmp','var/tmp','home','etc','usr/bin','usr/sbin','usr/local','opt'):
             (self.root/directory).mkdir(parents=True)

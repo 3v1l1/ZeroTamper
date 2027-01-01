@@ -131,9 +131,9 @@ Choose a particular file or directory. This is useful for an older download, a s
 
 Use this for broader coverage and selected package checks. Under **Settings**, choose a ClamAV budget of 30 or 60 minutes, or 2, 4, 8 or 12 hours. The default is 120 minutes. System and package checks take additional time.
 
-System and temporary folders precede home. Unused time rolls forward. A timeout leaves gaps.
+Home comes last among top-level targets. If the final phase times out, ClamAV may never reach home. Use Custom Scan for priority folders.
 
-**Inspect larger files** raises Deep Scan limits to 256 MiB per file and 512 MiB including extracted content per input. This costs time and memory. Other limits still apply. Save preferences to opt in.
+**Inspect larger files** raises Deep Scan limits to 256 MiB per file and 512 MiB including extracted content per input. This can use more time, memory and disk. Other limits still apply. Save preferences to opt in.
 
 Directory scans include accessible Btrfs subvolumes and snapshots. Nested mounts are excluded. Changes during a scan can affect coverage.
 
