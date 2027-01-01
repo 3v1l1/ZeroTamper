@@ -108,7 +108,10 @@ class TimeoutPresentation(unittest.TestCase):
         self.assertEqual(coverage_summary([row]), '1 timed out')
         self.assertEqual(result_label(dict(row, status='DETECTED'), ''), 'Detection • incomplete')
         self.assertEqual(result_label(dict(row, status='REVIEW'), ''), 'Review • incomplete')
-        self.assertFalse(incomplete_clamav(dict(row, clamav_run={'outcome': 'engine_error'})))
+        self.assertTrue(incomplete_clamav(dict(row, clamav_run={'outcome': 'engine_error'})))
+        finished = dict(row, status='NO FINDING', coverage_incomplete=False, clamav_run={'outcome': 'finished'})
+        self.assertFalse(incomplete_clamav(finished))
+        self.assertEqual(home_scan_summary({'findings': [finished]})['title'], 'Scan completed')
 
 
 class SystemAliases(unittest.TestCase):
