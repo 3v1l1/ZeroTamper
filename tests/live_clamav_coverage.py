@@ -26,6 +26,7 @@ class RealEngine(unittest.TestCase):
     def scan(self, mode="Custom", extended_files=False):
         def launch(args, **kw):
             i = args.index('--')
+            self.scratch = Path(next(a.split('=', 1)[1] for a in args[:i] if a.startswith('--tempdir=')))
             return subprocess.Popen([*args[:i], '-d', str(self.db), *args[i:]], **kw)
         with FRESH:
             return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode=mode, extended_files=extended_files,
@@ -112,6 +113,7 @@ class RealEngine(unittest.TestCase):
         result = self.scan(mode='Deep', extended_files=True)
         self.assertEqual(result['status'], 'DETECTED', result['detail'])
         self.assertTrue(result['clamav_run']['extended_files'])
+        self.assertFalse(self.scratch.exists())
 
     def test_clean_tree_stays_complete(self):
         (self.root / 'ok').write_text('1')
