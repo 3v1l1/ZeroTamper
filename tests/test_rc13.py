@@ -107,6 +107,8 @@ class Scheduler(unittest.TestCase):
     def test_error_and_limit(self):
         r = self.scan([(LIMIT+SUMMARY+b'Total errors: 1\n',2,None,1),(SUMMARY,0,None,1)])
         self.assertEqual(r['clamav_metrics']['Total errors'],1)
+        self.assertEqual(r['clamav_run']['phase_errors'], {'1 of 2 · Other locations': 1})
+        self.assertIn('Reported scanner errors in phase 1 of 2 · Other locations: 1', r['detail'])
         self.assertEqual(r['status'],'REVIEW')
         self.assertTrue(r['coverage_incomplete'])
 

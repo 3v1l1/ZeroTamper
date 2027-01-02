@@ -25,7 +25,9 @@ Settings lets you select 30, 60, 120, 240, 480 or 720 minutes for the ClamAV sta
 
 Deep Scan queues home after other top-level targets in the final phase. A timeout in that phase can leave home entirely uninspected. The phase list shows planned targets, so it cannot confirm which paths ClamAV reached. Btrfs subvolumes follow the top-level targets in each phase. The preliminary metadata walk uses a stack and may visit home first.
 
-The optional larger-file setting adds `--max-filesize=256M` and `--max-scansize=512M` to each Deep Scan phase. The latter includes extracted data per input. The report records `clamav_run.extended_files` when requested. Defaults, Quick and Custom use the engine's own size limits. File count, recursion, time and output limits still apply. Increased limits can consume more memory, temporary storage and time. ZeroTamper gives ClamAV a private directory under `/tmp` for extracted data, excludes it from scanning and removes it after the scanner exits, including cancellation and timeouts. Cleanup failures require review. A forced application kill or power loss may leave data behind.
+The optional larger-file setting adds `--max-filesize=256M` and `--max-scansize=512M` to each Deep Scan phase. The latter includes extracted data per input. The report records `clamav_run.extended_files` when requested. Defaults, Quick and Custom use the engine's own size limits. File count, recursion, time and output limits still apply. Increased limits can consume more memory, temporary storage and time. ZeroTamper gives ClamAV a private directory under `/tmp` for extracted data, excludes it from scanning and removes it after the scanner exits, including cancellation and timeouts. Cleanup failures require review. Use Cancel and wait for the scanner to exit. With a trusted system setpriv, ZeroTamper requests a Linux parent-death signal to stop the scanner if the launching thread dies. This is best effort. Without setpriv, during early startup or if the signal is cleared, the scanner can outlive the app and its timeout. A forced application kill or power loss may leave extracted data behind. ZeroTamper does not sweep old directories at startup.
+
+Deep Scan reports error counts for phases where the engine supplied a usable error total. An absent total is unknown. Diagnostic lines are grouped by text and may overlap errors and limit alerts. These counts cannot identify individual files.
 
 A completed ClamAV summary can include file errors. Review incomplete coverage even when the engine finished. Oversized files inside archives may be skipped silently. A time limit stops the engine. A file size limit restricts the inspection of an individual file. Allowing more time does not raise engine limits. A limit can appear in ClamAV's hit count. Review signature and heuristic alerts separately. Missing totals are unknown. The report includes a clamav_run object for attempted engine captures. Keep reports private because original evidence can contain file paths.
 
@@ -414,7 +416,11 @@ Python package versions.
 
 This does not establish native Qt library safety.
 
-Known native advisory: CVE-2026-124650 affects Qt GUI
+Qt 6.12.1 is affected by [CVE-2026-124632](https://www.qt.io/security-advisories).
+Rendering crafted bitmap fonts can expose memory contents. The fix is included
+in the required Qt 6.12.2 version floor.
+
+CVE-2026-124650 affects Qt GUI
 font loading in Qt 6.12.1. No explicit external font-loading
 API was identified in the ZeroTamper source inspection.
 

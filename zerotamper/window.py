@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QSettings
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QWidget, QLabel, QPushButton, QVBoxLayout,
-    QHBoxLayout, QCheckBox, QFileDialog, QMessageBox,
+    QHBoxLayout, QFileDialog, QMessageBox,
     QTreeWidget, QTreeWidgetItem, QFrame, QProgressBar,
     QHeaderView, QSplitter, QGraphicsDropShadowEffect,
     QStackedWidget, QGridLayout, QLineEdit, QComboBox,
@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from .ui_widgets import (
-    STYLE, label, panel, MetricCard, Shield, Landscape,
+    STYLE, label, panel, MetricCard, Shield, Landscape, SettingsCheckBox,
 )
 from .dialogs import LiveAuditDialog, PassphraseDialog
 from .vault_ui import Vault, report_suggestion
@@ -680,7 +680,7 @@ class Window(QWidget):
             self.pref_deep.addItem(f'{minutes} minutes' if minutes < 480 else f'{minutes // 60} hours', minutes)
         self.pref_deep.setCurrentIndex(DEEP_MINUTES.index(DEFAULT_DEEP))
         c.addWidget(self.pref_deep)
-        self.pref_extended = QCheckBox('Deep Scan • inspect larger files (up to 256 MiB)')
+        self.pref_extended = SettingsCheckBox('Deep Scan • inspect larger files (up to 256 MiB)')
         c.addWidget(self.pref_extended)
         note = label('Allows up to 512 MiB per input including extracted content. May use more memory, disk and time. Other limits still apply.', 'muted')
         note.setWordWrap(True)
@@ -690,7 +690,7 @@ class Window(QWidget):
         card,c=panel(); c.addWidget(label('02  •  Reports','section')); c.addWidget(label('Default report export folder'))
         row=QHBoxLayout(); self.pref_folder=QLineEdit(); self.pref_folder.setReadOnly(True); row.addWidget(self.pref_folder,1); browse=QPushButton('Choose folder'); browse.clicked.connect(self.choose_report_directory); row.addWidget(browse); c.addLayout(row)
         note=label('Sets the starting folder for plain JSON report exports. You still choose the destination. Exports retain owner-only permissions and overwrite protection.','muted'); note.setWordWrap(True); c.addWidget(note); layout.addWidget(card)
-        card,c=panel(); c.addWidget(label('03  •  Privacy','section')); self.pref_online=QCheckBox('Allow optional VirusTotal lookups'); c.addWidget(self.pref_online)
+        card,c=panel(); c.addWidget(label('03  •  Privacy','section')); self.pref_online=SettingsCheckBox('Allow optional VirusTotal lookups'); c.addWidget(self.pref_online)
         note=label('Turn off to block VirusTotal lookups from ZeroTamper. When allowed, each browser lookup still requires explicit consent. Local checks remain available.','muted'); note.setWordWrap(True); c.addWidget(note); layout.addWidget(card)
         row=QHBoxLayout(); reset=QPushButton('Restore defaults'); reset.clicked.connect(self.reset_preferences_form); row.addWidget(reset); row.addStretch(); save=QPushButton('Save preferences'); save.setObjectName('savePreferences'); save.clicked.connect(self.save_preferences); row.addWidget(save); layout.addLayout(row)
         self.pref_status=label('Changes take effect only after Save preferences.','muted'); self.pref_status.setWordWrap(True); layout.addWidget(self.pref_status)

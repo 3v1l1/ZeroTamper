@@ -51,7 +51,7 @@ The recipient field can suggest the public key currently in Vault. Verify it bef
 
 ## Security and dependencies
 
-See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt), a font-loading crash risk. Avoid untrusted fonts. Public builds require matching patched Qt 6.12.x, PySide6 and shiboken6 versions starting at 6.12.2, with reviewed wheel hashes. Run `bash verify.sh --release` before packaging. Local tests can pass while the release check is blocked. This guard does not patch Qt.
+See [SECURITY.md](SECURITY.md) for private reporting. The pinned Qt 6.12.1 is affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt), a font-loading crash risk. The same Qt version is affected by [CVE-2026-124632](https://www.qt.io/security-advisories), which can expose memory contents when rendering crafted bitmap fonts. Avoid untrusted fonts. Public builds require matching patched Qt 6.12.x, PySide6 and shiboken6 versions starting at 6.12.2, with reviewed wheel hashes. Run `bash verify.sh --release` before packaging. Local tests can pass while the release check is blocked. This guard does not patch Qt.
 
 ## Before running this build
 

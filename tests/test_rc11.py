@@ -33,6 +33,7 @@ class SizeReporting(unittest.TestCase):
         row = scan(LIMIT + b'/private/other: Permission denied ERROR\n' + QUICK, 2)
         self.assertEqual(row['clamav_run']['diagnostic_lines']['access'], 1)
         self.assertIn('other causes', finding_view(row)['summary'])
+        self.assertIn('access=1', row['detail'])
 
     def test_detection_first(self):
         row = scan(HIT + LIMIT + ERROR + QUICK, 2)
