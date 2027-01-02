@@ -141,3 +141,48 @@ class Cleanup(unittest.TestCase):
             malware._stop_clamav(child)
             group.assert_not_called()
             self.assertIsNotNone(child.returncode)
+
+
+class ParentDeath(unittest.TestCase):
+    def test_guard_validates_inner_executable(self):
+        with (patch.object(malware, '_default_find_executable', return_value='/usr/bin/setpriv'),
+              patch.object(malware, 'trusted_argv', side_effect=ValueError),
+              patch.object(malware, '_default_trusted_popen') as launch):
+            with self.assertRaises(ValueError):
+                malware._launch_scanner(['/untrusted/clamscan'])
+            launch.assert_not_called()
+
+    def test_without_setpriv(self):
+        with (patch.object(malware, '_default_find_executable', return_value=None),
+              patch.object(malware, '_default_trusted_popen') as launch):
+            malware._launch_scanner(['clamscan'], start_new_session=True)
+            launch.assert_called_once_with(['clamscan'], start_new_session=True)
+
+    def test_engine_stops_after_parent_killed(self):
+        if not all(malware._default_find_executable(n) for n in ('sleep', 'setpriv')):
+            self.skipTest('requires trusted system sleep and setpriv')
+        script = """
+import subprocess
+from zerotamper.malware import _launch_scanner
+child = _launch_scanner(['sleep', '10'], start_new_session=True,
+                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+print(child.pid, flush=True)
+child.wait()
+"""
+        with subprocess.Popen([sys.executable, '-B', '-c', script], stdout=subprocess.PIPE) as parent:
+            try:
+                pid = int(parent.stdout.readline())
+                for _ in range(200):
+                    if Path('/proc', str(pid), 'comm').read_text().strip() == 'sleep':
+                        break
+                    time.sleep(.01)
+                else:
+                    self.fail('guard did not exec sleep')
+            finally:
+                parent.kill()
+                parent.wait()
+            for _ in range(200):
+                if stopped(pid):
+                    return
+                time.sleep(.01)
+            self.fail('scanner survived the parent')

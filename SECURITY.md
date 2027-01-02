@@ -23,4 +23,4 @@ For ordinary feedback, use the [tester template](docs/TESTER-FEEDBACK.md).
 
 Run as an ordinary desktop user. Leave the administrator helper disabled, including copies left from earlier builds. The tested platform is openSUSE Tumbleweed x86_64. Other distributions are experimental.
 
-This build pins Qt 6.12.1, affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt). Avoid untrusted fonts. A patched and verified runtime is required before a public beta. See the [release checklist](docs/RELEASE-CHECKLIST.md).
+This build pins Qt 6.12.1, affected by [CVE-2026-124650](https://www.qt.io/blog/security-advisory-cve-2026-124650-qt). The same Qt version is affected by [CVE-2026-124632](https://www.qt.io/security-advisories), which can expose memory contents when rendering crafted bitmap fonts. Avoid untrusted fonts. A patched and verified runtime is required before a public beta. See the [release checklist](docs/RELEASE-CHECKLIST.md).

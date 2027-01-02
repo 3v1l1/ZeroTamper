@@ -31,6 +31,28 @@ class SidebarTests(unittest.TestCase):
             self.assertEqual(self.window.stack.currentIndex(),index)
             self.assertTrue(self.window.nav[name].isChecked())
         self.assertIsNone(self.window.worker)
+    def test_settings_checkbox_visibility_and_input(self):
+        from PySide6.QtCore import Qt, QPoint
+        from PySide6.QtTest import QTest
+
+        def indicator_colors(box):
+            image = box.grab().toImage()
+            scale = image.devicePixelRatio()
+            return {image.pixelColor(x, y).name()
+                    for x in range(round(20 * scale)) for y in range(image.height())}
+
+        w = self.window
+        w.nav['Settings'].click()
+        for box in (w.pref_extended, w.pref_online):
+            with self.subTest(label=box.text()):
+                box.setChecked(False)
+                self.assertTrue(indicator_colors(box) & {'#91b8c5', '#f3ffff'})
+                QTest.keyClick(box, Qt.Key.Key_Space)
+                self.assertTrue(box.isChecked())
+                self.assertTrue({'#45e5be', '#04251e'} <= indicator_colors(box))
+                QTest.mouseClick(box, Qt.MouseButton.LeftButton, pos=QPoint(36, box.height() // 2))
+                self.assertFalse(box.isChecked())
+
     def test_extended_scan_preferences(self):
         w = self.window
         w.nav['Settings'].click()

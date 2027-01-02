@@ -27,7 +27,7 @@ class RealEngine(unittest.TestCase):
         def launch(args, **kw):
             i = args.index('--')
             self.scratch = Path(next(a.split('=', 1)[1] for a in args[:i] if a.startswith('--tempdir=')))
-            return subprocess.Popen([*args[:i], '-d', str(self.db), *args[i:]], **kw)
+            return malware._launch_scanner([*args[:i], '-d', str(self.db), *args[i:]], **kw)
         with FRESH:
             return malware.scan_clamav([self.root], lambda: False, lambda _: None, 60, mode=mode, extended_files=extended_files,
                                        find_executable=shutil.which, trusted_popen=launch)

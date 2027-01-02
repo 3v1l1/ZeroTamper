@@ -8,7 +8,7 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QLabel, QFrame, QVBoxLayout,
-    QPushButton, QWidget,
+    QPushButton, QWidget, QCheckBox, QStyle, QStyleOptionButton,
 )
 
 
@@ -35,7 +35,12 @@ QPushButton#primary { background: qlineargradient(x1:0,y1:0,x2:0,y2:1,stop:0 #75
 QPushButton#primary:hover { background: #8affdf; }
 QPushButton#primary:disabled { background: #244c48; color: #b5cfca; border-color: #34605a; }
 QCheckBox { color: #c4d9dd; background: transparent; spacing: 8px; }
-QCheckBox::indicator { width: 16px; height: 16px; }
+QCheckBox::indicator {
+    width: 16px; height: 16px; border: 2px solid #91b8c5;
+    border-radius: 4px; background: #07131b;
+}
+QCheckBox::indicator:checked { background: #45e5be; border-color: #45e5be; }
+QCheckBox::indicator:hover, QCheckBox::indicator:focus { border-color: #f3ffff; }
 QPushButton#scanMode { background:#0c2530; border:1px solid #315562; border-radius:10px; padding:10px; color:#c2d8df; }
 QPushButton#scanMode:checked { background:#0e4039; color:#76ffe0; border:1px solid #35d9b8; }
 QPushButton#scanMode:hover { border-color:#69e1cf; }
@@ -66,6 +71,25 @@ QScrollBar:vertical { background: #0a1b24; width: 9px; margin: 2px; }
 QScrollBar::handle:vertical { background: #345665; border-radius: 4px; min-height: 20px; }
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }
 """
+
+
+class SettingsCheckBox(QCheckBox):
+    """Keep Qt input and accessibility, with a tick on the styled indicator."""
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if not self.isChecked():
+            return
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        rect = self.style().subElementRect(QStyle.SubElement.SE_CheckBoxIndicator, option, self)
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.translate(rect.x(), rect.y())
+            painter.scale(rect.width() / 20, rect.height() / 20)
+            painter.setPen(QPen(QColor('#04251e'), 2.4, Qt.PenStyle.SolidLine,
+                                Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+            painter.drawPolyline(QPolygonF([QPointF(5, 10), QPointF(9, 14), QPointF(15, 6)]))
 
 
 def label(text, name=''):
